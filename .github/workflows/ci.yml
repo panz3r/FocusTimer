@@ -15,7 +15,7 @@ jobs:
     name: Test (Debug)
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
       - name: Select newest installed Xcode
         run: |
@@ -32,7 +32,7 @@ jobs:
 
       - name: Upload test results on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: xcresult
           path: ci-results.xcresult
@@ -42,7 +42,7 @@ jobs:
     name: Build (Release)
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
       - name: Select newest installed Xcode
         run: |
@@ -63,7 +63,7 @@ jobs:
     name: Lint (SwiftLint)
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
       - name: Install SwiftLint
         run: brew install swiftlint
