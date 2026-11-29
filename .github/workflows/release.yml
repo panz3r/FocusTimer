@@ -1,0 +1,62 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate tag matches Info.plist version
+        run: |
+          PLIST_VERSION=$(plutil -extract CFBundleShortVersionString raw -expect string FocusTimer/Info.plist)
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          if [ "$PLIST_VERSION" != "$TAG_VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match Info.plist version $PLIST_VERSION"
+            echo "::error::Bump CFBundleShortVersionString (and CFBundleVersion) in FocusTimer/Info.plist before tagging."
+            exit 1
+          fi
+
+      - name: Build Release (ad-hoc signed)
+        run: |
+          xcodebuild -project FocusTimer.xcodeproj -scheme FocusTimer \
+            -configuration Release build \
+            CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO \
+            -quiet
+
+      - name: Package (ditto preserves the .app bundle)
+        run: |
+          APP=$(ls -d ~/Library/Developer/Xcode/DerivedData/FocusTimer-*/Build/Products/Release/FocusTimer.app)
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "FocusTimer-${GITHUB_REF_NAME}.zip"
+          unzip -t "FocusTimer-${GITHUB_REF_NAME}.zip" > /dev/null
+
+      - name: Create release (auto-seeded notes)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PREV=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || echo "")
+          {
+            echo "Changes since ${PREV:-the beginning of this fork}:"
+            echo
+            if [ -n "$PREV" ]; then
+              git log --oneline "${PREV}..HEAD" | head -40
+            else
+              git log --oneline HEAD | head -40
+            fi
+            echo
+            echo "---"
+            echo
+            echo "**Install:** download the zip, unzip, and move FocusTimer.app to /Applications."
+            echo "The app is ad-hoc signed (no Apple Developer certificate): on first launch,"
+            echo "right-click → Open, or clear Gatekeeper with \`xattr -cr /Applications/FocusTimer.app\`."
+            echo "Update checks are opt-in: point \`update.apiURL\` at this repo's releases endpoint."
+          } > release-notes.md
+          gh release create "$GITHUB_REF_NAME" "FocusTimer-${GITHUB_REF_NAME}.zip" \
+            --title "FocusTimer $GITHUB_REF_NAME" \
+            --notes-file release-notes.md
