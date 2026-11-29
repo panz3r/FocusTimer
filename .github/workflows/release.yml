@@ -23,7 +23,8 @@ jobs:
         run: |
           PLIST_VERSION=$(plutil -extract CFBundleShortVersionString raw -expect string FocusTimer/Info.plist)
           TAG_VERSION="${GITHUB_REF_NAME#v}"
-          if [ "$PLIST_VERSION" != "$TAG_VERSION" ]; then
+          BASE_VERSION="${TAG_VERSION%%-*}"   # v2.0.0-rc1 -> 2.0.0
+          if [ "$PLIST_VERSION" != "$BASE_VERSION" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match Info.plist version $PLIST_VERSION"
             echo "::error::Bump CFBundleShortVersionString (and CFBundleVersion) in FocusTimer/Info.plist before tagging."
             exit 1
@@ -63,6 +64,11 @@ jobs:
             echo "right-click → Open, or clear Gatekeeper with \`xattr -cr /Applications/FocusTimer.app\`."
             echo "Update checks are opt-in: point \`update.apiURL\` at this repo's releases endpoint."
           } > release-notes.md
+          # Hyphenated tags (v2.0.0-rc1) are pre-releases: they never
+          # surface as /releases/latest, so the AutoUpdater sees only
+          # stable versions.
+          EXTRA_FLAGS=""
+          case "$GITHUB_REF_NAME" in *-*) EXTRA_FLAGS="--prerelease";; esac
           gh release create "$GITHUB_REF_NAME" "FocusTimer-${GITHUB_REF_NAME}.zip" \
             --title "FocusTimer $GITHUB_REF_NAME" \
-            --notes-file release-notes.md
+            --notes-file release-notes.md $EXTRA_FLAGS
