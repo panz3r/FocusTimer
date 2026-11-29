@@ -10,12 +10,17 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   test:
     name: Test (Debug)
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Select newest installed Xcode
         run: |
@@ -43,6 +48,8 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Select newest installed Xcode
         run: |
@@ -64,6 +71,8 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install SwiftLint
         run: brew install swiftlint
