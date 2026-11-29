@@ -2667,6 +2667,16 @@
           }
         }
       }
+    },
+    "The Supabase URL is invalid.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "L'URL di Supabase non è valido."
+          }
+        }
+      }
     }
   },
   "version": "1.3"

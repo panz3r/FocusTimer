@@ -2,10 +2,11 @@
 
 **A beautiful, minimal Pomodoro timer that lives in your macOS menu bar.**
 
-[![macOS](https://img.shields.io/badge/macOS-14.0%2B-blue?logo=apple)](https://github.com/lumenworksco/FocusTimer/releases)
+[![CI](https://github.com/panz3r/FocusTimer/actions/workflows/ci.yml/badge.svg)](https://github.com/panz3r/FocusTimer/actions/workflows/ci.yml)
+[![macOS](https://img.shields.io/badge/macOS-14.0%2B-blue?logo=apple)](https://github.com/panz3r/FocusTimer/releases)
 [![Swift](https://img.shields.io/badge/Swift-5.9-orange?logo=swift)](https://swift.org)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/lumenworksco/FocusTimer?color=red)](https://github.com/lumenworksco/FocusTimer/releases/latest)
+[![Release](https://img.shields.io/github/v/release/panz3r/FocusTimer?color=red)](https://github.com/panz3r/FocusTimer/releases/latest)
 
 > **Personal fork** — adds custom schedules (beyond Pomodoro), session
 > export/backup, iCloud Drive sync, and a pluggable social backend
@@ -17,7 +18,7 @@
 
 <div align="center">
 
-<a href="https://github.com/lumenworksco/FocusTimer/releases/latest">
+<a href="https://github.com/panz3r/FocusTimer/releases/latest">
   <img src="https://img.shields.io/badge/Download_for_macOS-%23000000?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS" height="48"/>
 </a>
 
@@ -28,11 +29,14 @@
 
 <br/>
 
-1. Download **FocusTimer.dmg** from the [latest release](https://github.com/lumenworksco/FocusTimer/releases/latest)
-2. Open the DMG and drag `FocusTimer.app` to **Applications**
+1. Download **FocusTimer.zip** from the [latest release](https://github.com/panz3r/FocusTimer/releases/latest)
+2. Unzip and move `FocusTimer.app` to **Applications**
 3. Launch it — the `⏱` icon appears in your menu bar
 
-> **First launch:** macOS may show a security prompt. Go to **System Settings → Privacy & Security** and click **Open Anyway**.
+> **First launch:** the app is ad-hoc signed (no Apple Developer
+> certificate), so macOS blocks plain double-click launches.
+> **Right-click the app → Open → Open**, or clear Gatekeeper from
+> Terminal: `xattr -cr /Applications/FocusTimer.app`.
 
 ---
 
@@ -145,7 +149,7 @@ The classic Pomodoro cycle:
 **Requirements:** Xcode 15+, macOS 14.0+
 
 ```bash
-git clone https://github.com/lumenworksco/FocusTimer.git
+git clone https://github.com/panz3r/FocusTimer.git
 cd FocusTimer
 
 xcodebuild -scheme FocusTimer -configuration Release \
@@ -160,13 +164,12 @@ Or open `FocusTimer.xcodeproj` in Xcode and press **⌘R**.
 > its banners — notifications silently do nothing. No Apple Developer
 > account is needed for ad-hoc signing.
 
-> **Update checks:** the fork never queries the upstream repo. To enable
-> update checks against your own releases, point it at a
-> GitHub-releases-compatible endpoint:
+> **Update checks:** the fork never queries the upstream repo. Update
+> checks are opt-in — this repo's releases endpoint is the feed:
 >
 > ```bash
 > defaults write com.focustimer.app update.apiURL \
->   "https://api.github.com/repos/YOUR/FocusTimer/releases/latest"
+>   "https://api.github.com/repos/panz3r/FocusTimer/releases/latest"
 > ```
 
 > **Bundle identifier:** the default is `com.focustimer.app`, defined in
@@ -185,6 +188,24 @@ Or open `FocusTimer.xcodeproj` in Xcode and press **⌘R**.
 
 ---
 
+## Releasing
+
+Releases are automated with GitHub Actions:
+
+1. Bump `CFBundleShortVersionString` (+ the build number) in `FocusTimer/Info.plist`
+2. Merge to `master` — CI runs the test suite on every PR and every push
+3. Tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`
+4. The Release workflow validates the tag against Info.plist, builds a
+   Release configuration (ad-hoc signed), packages
+   `FocusTimer-vX.Y.Z.zip`, and publishes a GitHub Release with
+   auto-seeded notes — polish the notes on the release page afterward
+
+The published release doubles as the update feed: point the app's
+opt-in `update.apiURL` at this repo's releases endpoint (above) and
+new versions surface in-app.
+
+---
+
 ## Contributing
 
 Pull requests are welcome. For significant changes please open an issue first to discuss the approach.
@@ -198,4 +219,4 @@ Pull requests are welcome. For significant changes please open an issue first to
 
 ## License
 
-[MIT](LICENSE) © 2026 lumenworksco
+[MIT](LICENSE) © 2026 Mattia Panzeri

@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test (Debug)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest installed Xcode
+        run: |
+          LATEST_XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$LATEST_XCODE"
+          xcodebuild -version
+
+      - name: Run test suite
+        run: |
+          xcodebuild -project FocusTimer.xcodeproj -scheme FocusTimer \
+            -configuration Debug test \
+            CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO \
+            -resultBundlePath ci-results.xcresult
+
+      - name: Upload test results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcresult
+          path: ci-results.xcresult
+          retention-days: 7
+
+  build:
+    name: Build (Release)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest installed Xcode
+        run: |
+          LATEST_XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$LATEST_XCODE"
+          xcodebuild -version
+
+      # The exact build the release workflow ships — catches
+      # Release-config breakage on PRs instead of at tag time.
+      - name: Build Release configuration
+        run: |
+          xcodebuild -project FocusTimer.xcodeproj -scheme FocusTimer \
+            -configuration Release build \
+            CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO \
+            -quiet
+
+  lint:
+    name: Lint (SwiftLint)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install SwiftLint
+        run: brew install swiftlint
+
+      # Curated rules in .swiftlint.yml — blocking, matching the
+      # zero-build-warnings bar.
+      - name: Run SwiftLint
+        run: swiftlint --strict

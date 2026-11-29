@@ -258,7 +258,13 @@ final class SyncCoordinator: ObservableObject {
     /// Mirrors a locally started/paused session to current-session.json, or
     /// removes the file when the session ends (completed, skipped, reset).
     func pushCurrentSession(_ session: ActiveSession?) {
-        guard isEnabled, Self.iCloudDriveAvailable else { return }
+        guard isEnabled else { return }
+        if folderOverride == nil {
+            // Real path: without iCloud Drive there is nowhere to mirror.
+            // Tests inject a folderOverride and bypass this check (CI has
+            // no iCloud root).
+            guard Self.iCloudDriveAvailable else { return }
+        }
         do {
             if let session {
                 let encoder = JSONEncoder()

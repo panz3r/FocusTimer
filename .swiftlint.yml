@@ -1,0 +1,27 @@
+# FocusTimer — curated, high-signal rules only.
+#
+# Opt-in (`only_rules`) instead of defaults: the codebase predates
+# linting, and the goal is a blocking job with zero noise — matching
+# the zero-build-warnings bar. Extend deliberately, one rule at a time.
+#
+# CI (ci.yml "lint" job) runs `swiftlint --strict` — any finding fails.
+#
+# Deliberately NOT enabled:
+#   - implicit_optional_initialization: `var x: T? = nil` on Codable
+#     models gives the synthesized memberwise init a default — load-
+#     bearing here (Schedule/SessionEntry/SocialConfig constructors).
+#   - empty_count: false-positives on model properties named `count`
+#     (stats buckets).
+only_rules:
+  - force_cast            # as! — crashes on mismatch
+  - force_try             # try! — crashes on throw
+  - force_unwrapping      # x! — crashes on nil
+  - duplicate_imports     # noise
+  - legacy_random         # arc4random etc. — use the typed APIs
+  - unused_enumerated     # enumerated() used for index only
+
+excluded:
+  - .git
+  - build
+  - DerivedData
+  - FocusTimerTests       # test force-unwraps are idiomatic; lint app code

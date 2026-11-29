@@ -140,9 +140,14 @@ actor SupabaseProvider: SocialProvider {
     // MARK: - HTTP
 
     private func get(_ path: String, query: [String: String]) async throws -> [[String: Any]] {
-        var comps = URLComponents(string: baseURL + path)!
+        guard var comps = URLComponents(string: baseURL + path) else {
+            throw SupabaseError.badURL
+        }
         comps.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) }
-        var req = URLRequest(url: comps.url!)
+        guard let url = comps.url else {
+            throw SupabaseError.badURL
+        }
+        var req = URLRequest(url: url)
         req.httpMethod = "GET"
         setBaseHeaders(&req)
         let (data, resp) = try await URLSession.shared.data(for: req)
@@ -154,7 +159,10 @@ actor SupabaseProvider: SocialProvider {
     }
 
     private func upsert(_ path: String, body: [String: Any]) async throws {
-        var req = URLRequest(url: URL(string: baseURL + path)!)
+        guard let url = URL(string: baseURL + path) else {
+            throw SupabaseError.badURL
+        }
+        var req = URLRequest(url: url)
         req.httpMethod = "POST"
         setBaseHeaders(&req)
         req.setValue("resolution=merge-duplicates,return=minimal", forHTTPHeaderField: "Prefer")
@@ -166,7 +174,10 @@ actor SupabaseProvider: SocialProvider {
     }
 
     private func authPost(_ path: String, body: [String: Any]) async throws -> [String: Any] {
-        var req = URLRequest(url: URL(string: baseURL + path)!)
+        guard let url = URL(string: baseURL + path) else {
+            throw SupabaseError.badURL
+        }
+        var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue(anon, forHTTPHeaderField: "apikey")
@@ -188,7 +199,7 @@ actor SupabaseProvider: SocialProvider {
 }
 
 enum SupabaseError: LocalizedError {
-    case authFailed, notAuthenticated, conflict, decodingError, serverError(String)
+    case authFailed, notAuthenticated, conflict, decodingError, serverError(String), badURL
 
     var errorDescription: String? {
         switch self {
@@ -196,6 +207,7 @@ enum SupabaseError: LocalizedError {
         case .notAuthenticated:    return String(localized: "Not signed in.")
         case .conflict:            return String(localized: "Username already taken.")
         case .decodingError:       return String(localized: "Unexpected server response.")
+        case .badURL:              return String(localized: "The Supabase URL is invalid.")
         case .serverError(let m):  return m
         }
     }
