@@ -1,0 +1,14 @@
+version: 2
+updates:
+  # GitHub Actions used by ci/release/gh-actions-checks workflows.
+  # The repo has zero runtime dependencies (no npm/SPM), so this is
+  # the only ecosystem. Weekly + cooldown keeps the noise low; CI
+  # (test/build/lint) validates every bump, and the lockfile verify
+  # job requires a regenerated lockfile alongside each version change.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
