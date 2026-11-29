@@ -19,7 +19,7 @@ jobs:
 
       - name: Select newest installed Xcode
         run: |
-          LATEST_XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          LATEST_XCODE=$(find /Applications -maxdepth 1 -name "Xcode*.app" | sort -V | tail -1)
           sudo xcode-select -s "$LATEST_XCODE"
           xcodebuild -version
 
@@ -46,7 +46,7 @@ jobs:
 
       - name: Select newest installed Xcode
         run: |
-          LATEST_XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          LATEST_XCODE=$(find /Applications -maxdepth 1 -name "Xcode*.app" | sort -V | tail -1)
           sudo xcode-select -s "$LATEST_XCODE"
           xcodebuild -version
 
