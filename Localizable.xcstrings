@@ -2687,6 +2687,106 @@
           }
         }
       }
+    },
+    "Time's up — overtime running": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Tempo scaduto — straordinario in corso"
+          }
+        }
+      }
+    },
+    "Hit Done when you stop.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Premi Fine quando ti fermi."
+          }
+        }
+      }
+    },
+    "%@ on %@ · +%lldm overtime": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "%@ su %@ · +%lldm di straordinario"
+          }
+        }
+      }
+    },
+    "%@ — hit Done when you stop.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "%@ — premi Fine quando ti fermi."
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Fine"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Avanti"
+          }
+        }
+      }
+    },
+    "overtime": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "straordinario"
+          }
+        }
+      }
+    },
+    "Allow overtime": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Consenti straordinario"
+          }
+        }
+      }
+    },
+    "Overtime": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Straordinario"
+          }
+        }
+      }
+    },
+    "No overtime in this range — every session ended on time.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Nessun straordinario in questo intervallo: ogni sessione è finita in orario."
+          }
+        }
+      }
     }
   },
   "version": "1.3"

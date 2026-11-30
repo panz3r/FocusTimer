@@ -103,12 +103,68 @@ struct StatsPatternsView: View {
                 }
                 .padding(24)
                 Divider()
+                overtimeSection
+                Divider()
                 StatsFooterView(
                     data: StatsStore.shared.history(days: range),
                     range: range
                 )
             }
         }
+    }
+
+    // MARK: - Overtime (2.1.0)
+
+    private var overtimeData: [StatsStore.DayStat] {
+        StatsStore.shared.history(days: range).filter { $0.overtimeMinutes > 0 }
+    }
+
+    private var overtimeSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Overtime")
+                .font(.headline)
+            if overtimeData.isEmpty {
+                Text("No overtime in this range — every session ended on time.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Chart(overtimeData) { day in
+                    BarMark(
+                        x: .value("Day", day.date, unit: .day),
+                        y: .value("Overtime", day.overtimeMinutes)
+                    )
+                    .foregroundStyle(.purple.opacity(0.75))
+                    .cornerRadius(2)
+                }
+                .chartXAxis {
+                    AxisMarks(values: .stride(by: .day)) { val in
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                            .foregroundStyle(Color.secondary.opacity(0.2))
+                        AxisValueLabel {
+                            if let d = val.as(Date.self) {
+                                Text(d, format: .dateTime.day().month(.abbreviated))
+                                    .font(.caption2).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+                .chartYAxis {
+                    AxisMarks(position: .leading) { val in
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                            .foregroundStyle(Color.secondary.opacity(0.2))
+                        AxisValueLabel {
+                            if let v = val.as(Int.self) {
+                                Text("\(v)m").font(.caption2).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+                .frame(height: 140)
+                .animation(.easeInOut(duration: 0.3), value: range)
+            }
+        }
+        .padding(24)
     }
 
     private enum HourLabelStyle { case short, full }

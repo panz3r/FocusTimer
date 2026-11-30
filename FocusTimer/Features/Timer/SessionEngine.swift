@@ -12,6 +12,7 @@ struct SessionMirror {
     let startedAt: Date
     let durationSeconds: Int
     let paused: Bool
+    let overtime: Bool
 }
 
 /// Events the engine publishes; SyncCoordinator (and the social push)
@@ -50,6 +51,11 @@ final class SessionEngine: ObservableObject {
     /// cadence (`completedWorkSteps % insertedLongBreakEvery == 0`) and the
     /// cycle counter (a cycle = a focus block — breaks never count).
     @Published private(set) var completedWorkSteps = 0
+    /// Overtime mode (2.1.0): a work step past its planned end, when the
+    /// schedule opts in — the counter ticks UP from zero; the planned
+    /// duration displays above it. A break never overtimes.
+    @Published private(set) var isOvertime = false
+    @Published private(set) var overtimeSeconds = 0
     /// Completed step minutes since the schedule started (`untilTotalMinutes`).
     @Published private(set) var accumulatedMinutes = 0
     /// Set when a `.count`/`.untilTotalMinutes` schedule runs to completion;
@@ -234,6 +240,10 @@ final class SessionEngine: ObservableObject {
     }
 
     private func tick() {
+        if isOvertime {
+            overtimeSeconds += 1
+            return
+        }
         guard timeRemaining > 0 else {
             sessionComplete()
             return
@@ -242,6 +252,20 @@ final class SessionEngine: ObservableObject {
     }
 
     private func sessionComplete() {
+        // Overtime: the planned end is a cue, not a stop — when the
+        // schedule opts in, tracking continues (breaks never overtime).
+        if currentStep.kind == .work, currentSchedule.overtimeEnabled {
+            enterOvertime()
+            return
+        }
+        completeCurrentStep()
+    }
+
+    /// The natural completion path: records the just-finished step and
+    /// advances (auto-advance honored). `overtimeMinutes` is non-zero when
+    /// the step ran past its planned end; `notify` is false on the
+    /// overtime-done path (the cue already fired at the planned end).
+    private func completeCurrentStep(overtimeMinutes: Int = 0, notify: Bool = true) {
         pause()
         clearMirror()
 
@@ -249,7 +273,7 @@ final class SessionEngine: ObservableObject {
         accumulatedMinutes += completedMinutes
 
         let settings = AppSettings.shared
-        if settings.notificationsEnabled {
+        if notify, settings.notificationsEnabled {
             settings.notificationSound.playAtSessionEnd()
             NotificationManager.shared.notify(
                 stepCompleted: currentStep.kind,
@@ -265,7 +289,8 @@ final class SessionEngine: ObservableObject {
                 durationMinutes: completedMinutes,
                 taskLabel: taskLabel,
                 stepLabel: currentStep.label,
-                scheduleName: currentSchedule.name
+                scheduleName: currentSchedule.name,
+                overtimeMinutes: overtimeMinutes
             )
             // Item 0: read the post-increment count from the store instead of
             // `+= 1` on a possibly stale value.
@@ -273,8 +298,38 @@ final class SessionEngine: ObservableObject {
             events.send(.workSessionRecorded)
         }
 
+        isOvertime = false
+        overtimeSeconds = 0
         advance()
         if autoAdvance && !isScheduleFinished { start() }
+    }
+
+    private func enterOvertime() {
+        isOvertime = true
+        overtimeSeconds = 0
+        let settings = AppSettings.shared
+        if settings.notificationsEnabled {
+            settings.notificationSound.playAtSessionEnd()
+            NotificationManager.shared.notifyOvertimeEntered(taskLabel: taskLabel, sound: settings.notificationSound.unSound)
+        }
+        pushMirror(paused: false)
+    }
+
+    /// Overtime Done: record planned + overtime and take the normal
+    /// completion path (auto-advance honored).
+    func done() {
+        finishOvertime(autoStart: false)
+    }
+
+    /// Overtime Next: Done + immediately start the next step.
+    func next() {
+        finishOvertime(autoStart: true)
+    }
+
+    private func finishOvertime(autoStart: Bool) {
+        guard isOvertime else { return }
+        completeCurrentStep(overtimeMinutes: Int(Double(overtimeSeconds) / 60.0), notify: false)
+        if autoStart, !isRunning, !isScheduleFinished { start() }
     }
 
     /// Area 1: re-reads today's counters from the store after a backup
@@ -349,6 +404,19 @@ final class SessionEngine: ObservableObject {
         String(format: "%02d:%02d", timeRemaining / 60, timeRemaining % 60)
     }
 
+    // MARK: - Overtime readouts (2.1.0)
+
+    /// The ticking overtime counter (counts UP, signed "+" prefix).
+    var overtimeFormatted: String {
+        String(format: "+%02d:%02d", overtimeSeconds / 60, overtimeSeconds % 60)
+    }
+
+    /// The overtime's own fraction of the step (drives the purple ring).
+    var overtimeProgress: Double {
+        guard sessionStartDuration > 0 else { return 0 }
+        return min(1, Double(overtimeSeconds) / Double(sessionStartDuration))
+    }
+
     // MARK: - Schedule progression (Area 4)
 
     /// Computes and applies the next step via the pure progression engine
@@ -399,6 +467,8 @@ final class SessionEngine: ObservableObject {
         currentStepIndex = index
         currentStep = step
         pausedAtLocally = nil
+        isOvertime = false
+        overtimeSeconds = 0
         sessionStartDuration = step.minutes * 60
         timeRemaining = sessionStartDuration
         persistSnapshotIfInSession()
@@ -469,7 +539,8 @@ final class SessionEngine: ObservableObject {
             label: currentStep.label,
             startedAt: sessionStartedAt,
             durationSeconds: sessionStartDuration,
-            paused: paused
+            paused: paused,
+            overtime: isOvertime
         )))
     }
 
@@ -497,6 +568,7 @@ final class SessionEngine: ObservableObject {
             startedAt: sessionStartedAt,
             durationSeconds: sessionStartDuration,
             timeRemainingAtSave: timeRemaining,
+            overtimeSeconds: isOvertime ? overtimeSeconds : nil,
             pausedAt: pausedAtLocally,
             savedAt: Date()
         )
@@ -563,6 +635,8 @@ final class SessionEngine: ObservableObject {
             // the exact countdown the user saw, then honor the toggle.
             pausedAtLocally = snapshot.pausedAt
             timeRemaining = snapshot.timeRemainingAtSave
+            overtimeSeconds = snapshot.overtimeSeconds ?? 0
+            isOvertime = overtimeSeconds > 0
             isRunning = false
             pushMirror(paused: true)
             if resumeOnRelaunch { start() }
@@ -570,6 +644,8 @@ final class SessionEngine: ObservableObject {
             // Crash: the wall clock decides; resume what's still live.
             pausedAtLocally = nil
             timeRemaining = snapshot.wallClockRemaining
+            overtimeSeconds = snapshot.overtimeSeconds ?? 0
+            isOvertime = overtimeSeconds > 0
             isRunning = false
             start()
         }

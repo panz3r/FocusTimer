@@ -74,7 +74,7 @@ struct StatsStoreMergeTests {
     }
 
     @Test func preOvertimeStoredDataDecodesTolerantly() {
-        let (store, defaults) = makeStore()
+        let (_, defaults) = makeStore()
         // Daily stats written before 2.1.0: no overtime key anywhere.
         let legacyJSON = #"{"1999-01-01":{"sessions":2,"focusMinutes":50}}"#.data(using: .utf8)!
         defaults.set(legacyJSON, forKey: UserDefaultsKeys.dailyStatsStore)
@@ -85,7 +85,7 @@ struct StatsStoreMergeTests {
     }
 
     @Test func scheduleOvertimeToggleDecodesTolerantly() {
-        let (store, defaults) = makeStore()
+        let (_, defaults) = makeStore()
         // schedules.v1 written before 2.1.0: no overtimeEnabled key.
         let legacy = #"{"id":"AAAAAAAA-BBBB-CCCC-DDDD-000000000001","name":"Old","steps":[{"id":"AAAAAAAA-BBBB-CCCC-DDDD-000000000002","label":"Focus","minutes":25,"kind":"work"}]}"#.data(using: .utf8)!
         defaults.set([legacy], forKey: UserDefaultsKeys.schedulesStore)

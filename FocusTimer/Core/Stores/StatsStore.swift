@@ -87,11 +87,12 @@ final class StatsStore: ObservableObject {
         return streak
     }
 
-    struct DayStat {
+    struct DayStat: Identifiable {
         let date: Date
         let sessions: Int
         let focusMinutes: Int
         let overtimeMinutes: Int
+        var id: Date { date }
         var isToday: Bool { Calendar.current.isDateInToday(date) }
     }
 

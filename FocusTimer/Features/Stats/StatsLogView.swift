@@ -91,12 +91,20 @@ struct StatsLogView: View {
                 .padding(.vertical, 2)
                 .background(Capsule().fill(Color.secondary.opacity(0.12)))
 
-            Text("\(entry.durationMinutes)m")
+            // Duration + overtime: "52:00 + 5:00" when the session ran
+            // past its planned end; plain "52:00" otherwise (2.1.0).
+            Text(Self.durationDisplay(entry))
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
         }
         .padding(.horizontal, 24)
         .frame(height: 38)
+    }
+
+    private static func durationDisplay(_ entry: StatsStore.SessionEntry) -> String {
+        let planned = String(format: "%02d:00", entry.durationMinutes)
+        guard let overtime = entry.overtimeMinutes, overtime > 0 else { return planned }
+        return planned + " + " + String(format: "%02d:00", overtime)
     }
 
     private func dayGroupLabel(_ date: Date) -> String {

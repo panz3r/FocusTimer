@@ -87,6 +87,11 @@ struct SchedulesPane: View {
                 }
 
                 Divider()
+                SettingsRow("Allow overtime") {
+                    Toggle("", isOn: $engine.currentSchedule.overtimeEnabled).labelsHidden()
+                }
+
+                Divider()
                 SettingsRow("Repeats") {
                     Picker("", selection: repeatKind) {
                         Text("Always").tag(RepeatKind.infinite)
