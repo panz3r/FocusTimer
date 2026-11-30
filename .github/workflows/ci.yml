@@ -16,7 +16,7 @@ permissions:
 jobs:
   test:
     name: Test (Debug)
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -45,7 +45,7 @@ jobs:
 
   build:
     name: Build (Release)
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -68,7 +68,7 @@ jobs:
 
   lint:
     name: Lint (SwiftLint)
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v7.0.1
         with:
