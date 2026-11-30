@@ -1,0 +1,9 @@
+# actionlint configuration.
+#
+# The xcode-27 hosted runner label (GA Nov 2026, runner-images #15397)
+# postdates actionlint's bundled label list — declare it so the
+# runner-label audit doesn't flag our workflows. Same story will apply
+# to future Xcode-labeled images.
+self-hosted-runner:
+  labels:
+    - xcode-27
