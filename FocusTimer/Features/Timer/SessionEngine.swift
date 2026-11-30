@@ -84,6 +84,9 @@ final class SessionEngine: ObservableObject {
     private var timerCancellable: AnyCancellable?
     private var idleMonitorCancellable: AnyCancellable?
     private var pausedDueToIdle = false
+    /// Set when the day rolled over mid-run; consumed at the next step
+    /// boundary (advance()) — the schedule restarts at its first step.
+    private var pendingDayReset = false
 
     // Item 0: day-rollover tracking. Seeded at init; compared against
     // StatsStore.todayKey on a 60-second poll so "today" counters re-sync
@@ -219,6 +222,7 @@ final class SessionEngine: ObservableObject {
     /// Restarts the schedule from its first step (hold state after a
     /// `.count`/`.untilTotalMinutes` schedule finishes).
     private func restartSchedulePositions() {
+        pendingDayReset = false
         currentStepIndex = 0
         cycleCount = 0
         completedWorkSteps = 0
@@ -290,6 +294,47 @@ final class SessionEngine: ObservableObject {
         guard today != lastSyncedDayKey else { return }
         lastSyncedDayKey = today
         completedPomodoros = StatsStore.shared.todaySessions
+
+        // Day rollover = a fresh schedule run. The store is day-keyed
+        // (the count above already resets); the schedule's RUN state was
+        // never reset — morning showed yesterday's mid-cycle step, stale
+        // dots, and a stale long-break cadence.
+        // - Running: never interrupt in-flight work — reset at the next
+        //   step boundary (advance() consumes the flag; skip() routes
+        //   through it too). The midnight-crossing step records to the
+        //   new day (existing store behavior).
+        // - Idle or paused: reset now. A paused step from yesterday is
+        //   discarded — pause-preservation is a within-day guarantee
+        //   (the mirror + snapshot clean up with the reset).
+        if isRunning {
+            pendingDayReset = true
+        } else {
+            resetScheduleForNewDay()
+        }
+    }
+
+    /// Day rollover: park the current state and restart the schedule at
+    /// its first step (label rule applied, same entry path as switching
+    /// schedules). Paused/running state is intentionally lost.
+    private func resetScheduleForNewDay() {
+        clearMirror()
+        applyFreshFirstStep()
+    }
+
+    /// Zeroes the schedule's run state and applies its first step —
+    /// shared by the day-rollover reset and advance()'s boundary reset.
+    private func applyFreshFirstStep() {
+        pendingDayReset = false
+        currentStepIndex = 0
+        cycleCount = 0
+        completedWorkSteps = 0
+        accumulatedMinutes = 0
+        isScheduleFinished = false
+        pausedAtLocally = nil
+        if let first = currentSchedule.steps.first {
+            applyLabelRule(entering: first, schedule: currentSchedule)
+            applyStep(first, at: 0)
+        }
     }
 
     // MARK: - Derived display state
@@ -313,6 +358,13 @@ final class SessionEngine: ObservableObject {
     /// long-break upgrade; finished `.count`/`.untilTotalMinutes` schedules
     /// hold until reset.
     private func advance() {
+        // Day rolled over mid-run: the boundary lands here — the schedule
+        // restarts at its first step instead of computing the next one.
+        // Callers keep their own auto-advance.
+        if pendingDayReset {
+            applyFreshFirstStep()
+            return
+        }
         guard let next = Schedule.nextStep(
             schedule: currentSchedule,
             after: currentStep,
@@ -385,6 +437,7 @@ final class SessionEngine: ObservableObject {
         // selection is lost on relaunch (bootstrap restores the old id).
         ScheduleStore.shared.setActive(id: id)
         isScheduleFinished = false
+        pendingDayReset = false
         currentStepIndex = 0
         cycleCount = 0
         completedWorkSteps = 0
