@@ -30,6 +30,9 @@ struct SessionSnapshot: Codable, Equatable {
     /// restores (the tick timer is cancelled while paused, so this is
     /// exactly what the user saw on screen).
     let timeRemainingAtSave: Int
+    /// Non-nil while the step runs in overtime mode (2.1.0) — the frozen
+    /// overtime counter at save time.
+    let overtimeSeconds: Int?
     /// Paused/idle-paused/clean-quit stamp; nil while running.
     let pausedAt: Date?
     let savedAt: Date

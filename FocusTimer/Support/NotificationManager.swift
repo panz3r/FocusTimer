@@ -129,6 +129,25 @@ final class NotificationManager {
         UNUserNotificationCenter.current().add(request)
     }
 
+    /// Overtime entry cue (2.1.0): the planned end just fired — tracking
+    /// continues until Done. The session-end sound already played via
+    /// NSSound; the notification carries the feed sound (default) only.
+    func notifyOvertimeEntered(taskLabel: String, sound: UNNotificationSound?) {
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Time's up — overtime running")
+        content.body = taskLabel.trimmingCharacters(in: .whitespaces).isEmpty
+            ? String(localized: "Hit Done when you stop.")
+            : String(localized: "\(taskLabel) — hit Done when you stop.")
+        content.sound = sound
+
+        let request = UNNotificationRequest(
+            identifier: "overtime-\(UUID())",
+            content: content,
+            trigger: nil
+        )
+        UNUserNotificationCenter.current().add(request)
+    }
+
     /// Area 4: fired once when a `.count`/`.untilTotalMinutes` schedule
     /// runs to completion.
     func notify(scheduleCompleted name: String) {

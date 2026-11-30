@@ -26,6 +26,7 @@ struct SessionSnapshotTests {
             startedAt: now.addingTimeInterval(-startedAgo),
             durationSeconds: duration,
             timeRemainingAtSave: max(0, duration - Int(startedAgo)),
+            overtimeSeconds: nil,
             pausedAt: pausedAt,
             savedAt: now.addingTimeInterval(-savedAgo)
         )

@@ -195,7 +195,7 @@ struct StatsOverviewView: View {
                     week.append(nil)
                 } else {
                     let key = DateFormatter.yyyyMMdd.string(from: date)
-                    week.append(lookup[key] ?? StatsStore.DayStat(date: date, sessions: 0, focusMinutes: 0))
+                    week.append(lookup[key] ?? StatsStore.DayStat(date: date, sessions: 0, focusMinutes: 0, overtimeMinutes: 0))
                 }
             }
             result.append(week)

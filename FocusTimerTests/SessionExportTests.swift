@@ -33,11 +33,21 @@ struct SessionExportTests {
         let csv = String(data: SessionExport.makeCSVData(store: store), encoding: .utf8)!
         let lines = csv.split(separator: "\n").map(String.init)
 
-        #expect(lines[0] == "timestamp,kind,schedule,duration_minutes,task_label")
+        #expect(lines[0] == "timestamp,kind,schedule,duration_minutes,overtime_minutes,task_label")
         #expect(lines.count == 3)                                  // header + 2 sessions
         #expect(lines[1].contains("Deep Work"))                    // schedule snapshot
         #expect(lines[1].contains("\"has \"\"quotes\"\", and, commas\""))
         #expect(lines[1].contains(",work,"))                       // kind column
+        #expect(lines[1].contains(",25,0,"))                       // overtime column: 0 for non-overtime sessions
+    }
+
+    @Test func csvCarriesOvertimeWhenPresent() {
+        let store = StatsStore(defaults: UserDefaults(suiteName: "test-export-ot-\(UUID().uuidString)")!)
+        store.recordSession(durationMinutes: 52, taskLabel: "overtime run", stepLabel: "Focus", scheduleName: "Deep Work", overtimeMinutes: 5)
+        let csv = String(data: SessionExport.makeCSVData(store: store), encoding: .utf8)!
+        let lines = csv.split(separator: "\n").map(String.init)
+
+        #expect(lines[1].contains(",52,5,"))                       // planned 52 + overtime 5
     }
 
     @Test func markdownContainsTableAndTotals() {

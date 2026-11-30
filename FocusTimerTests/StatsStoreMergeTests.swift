@@ -43,6 +43,56 @@ struct StatsStoreMergeTests {
         #expect(store.dayStats(for: "1999-01-02").focusMinutes == 80)
     }
 
+    @Test func overtimeRecordsAsBreakdownWithinTotal() {
+        let (store, _) = makeStore()
+        // Planned 52 + 5 overtime: focusMinutes carries the honest total,
+        // overtimeMinutes is the breakdown dimension.
+        store.recordSession(durationMinutes: 52, taskLabel: "flow", stepLabel: "Focus", scheduleName: "Deep Work", overtimeMinutes: 5)
+        #expect(store.todayFocusMinutes == 57)
+        #expect(store.todayOvertimeMinutes == 5)
+        #expect(store.sessionLog[0].durationMinutes == 52)
+        #expect(store.sessionLog[0].overtimeMinutes == 5)
+
+        // No overtime: the breakdown stays nil (legacy-shaped entries).
+        store.recordSession(durationMinutes: 25, taskLabel: "plain", stepLabel: "Focus")
+        #expect(store.todayFocusMinutes == 82)
+        #expect(store.todayOvertimeMinutes == 5)
+        #expect(store.sessionLog[1].overtimeMinutes == nil)
+    }
+
+    @Test func overtimeMergeTakesMax() {
+        let (store, _) = makeStore()
+        store.mergeImport(
+            dailyStats: ["1999-01-01": .init(sessions: 3, focusMinutes: 120, overtimeMinutes: 15)],
+            sessionLog: []
+        )
+        store.mergeImport(
+            dailyStats: ["1999-01-01": .init(sessions: 2, focusMinutes: 80, overtimeMinutes: 40)],
+            sessionLog: []
+        )
+        #expect(store.dayStats(for: "1999-01-01").overtimeMinutes == 40)
+    }
+
+    @Test func preOvertimeStoredDataDecodesTolerantly() {
+        let (_, defaults) = makeStore()
+        // Daily stats written before 2.1.0: no overtime key anywhere.
+        let legacyJSON = #"{"1999-01-01":{"sessions":2,"focusMinutes":50}}"#.data(using: .utf8)!
+        defaults.set(legacyJSON, forKey: UserDefaultsKeys.dailyStatsStore)
+        let reloaded = StatsStore(defaults: defaults)
+        #expect(reloaded.dayStats(for: "1999-01-01").sessions == 2)
+        #expect(reloaded.dayStats(for: "1999-01-01").focusMinutes == 50)
+        #expect(reloaded.dayStats(for: "1999-01-01").overtimeMinutes == 0)
+    }
+
+    @Test func scheduleOvertimeToggleDecodesTolerantly() {
+        let (_, defaults) = makeStore()
+        // schedules.v1 written before 2.1.0: no overtimeEnabled key.
+        let legacy = #"{"id":"AAAAAAAA-BBBB-CCCC-DDDD-000000000001","name":"Old","steps":[{"id":"AAAAAAAA-BBBB-CCCC-DDDD-000000000002","label":"Focus","minutes":25,"kind":"work"}]}"#.data(using: .utf8)!
+        defaults.set([legacy], forKey: UserDefaultsKeys.schedulesStore)
+        let reloaded = ScheduleStore(defaults: defaults)
+        #expect(reloaded.schedules[0].overtimeEnabled == false)
+    }
+
     @Test func sessionLogMergeUnionsByID() {
         let (store, _) = makeStore()
         let a = entry("AAAAAAAA-BBBB-CCCC-DDDD-000000000001")

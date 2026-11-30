@@ -235,7 +235,8 @@ final class SyncCoordinator: ObservableObject {
             label: mirror.label,
             startedAt: mirror.startedAt,
             durationSeconds: mirror.durationSeconds,
-            paused: mirror.paused
+            paused: mirror.paused,
+            overtime: mirror.overtime
         )
     }
 
@@ -243,7 +244,8 @@ final class SyncCoordinator: ObservableObject {
     /// removes the file when the session ends (completed, skipped, reset).
     /// Identity (host/deviceId) is owned by the coordinator.
     func pushCurrentSession(id: UUID, type: String, label: String,
-                            startedAt: Date, durationSeconds: Int, paused: Bool) {
+                            startedAt: Date, durationSeconds: Int, paused: Bool,
+                            overtime: Bool = false) {
         pushCurrentSession(ActiveSession(
             id: id,
             host: deviceName,
@@ -251,7 +253,8 @@ final class SyncCoordinator: ObservableObject {
             label: label,
             startedAt: startedAt,
             durationSeconds: durationSeconds,
-            pausedAt: paused ? Date() : nil
+            pausedAt: paused ? Date() : nil,
+            overtime: overtime
         ))
     }
 
@@ -397,6 +400,7 @@ struct ActiveSession: Codable {
     let startedAt: Date
     let durationSeconds: Int
     var pausedAt: Date?           // set while the session is paused
+    var overtime: Bool?           // the session runs past its planned end (2.1.0)
 
     /// Seconds left, derived from the clock. Paused sessions freeze at the
     /// moment they were paused.

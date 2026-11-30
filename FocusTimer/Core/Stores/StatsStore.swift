@@ -3,6 +3,25 @@ import Foundation
 private struct DayRecord: Codable {
     var sessions: Int = 0
     var focusMinutes: Int = 0
+    /// Overtime breakdown (minutes past the planned work-step end) — zero
+    /// for all history; the field postdates 2.1.0. `focusMinutes` stays
+    /// TOTAL (planned + overtime) so daily goals read honestly.
+    var overtimeMinutes: Int = 0
+
+    init(sessions: Int = 0, focusMinutes: Int = 0, overtimeMinutes: Int = 0) {
+        self.sessions = sessions
+        self.focusMinutes = focusMinutes
+        self.overtimeMinutes = overtimeMinutes
+    }
+
+    /// Tolerant decode: stored/synced data from before 2.1.0 has no
+    /// overtime key — synthesized decoding would throw on it.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        sessions         = try c.decodeIfPresent(Int.self, forKey: .sessions) ?? 0
+        focusMinutes     = try c.decodeIfPresent(Int.self, forKey: .focusMinutes) ?? 0
+        overtimeMinutes  = try c.decodeIfPresent(Int.self, forKey: .overtimeMinutes) ?? 0
+    }
 }
 
 final class StatsStore: ObservableObject {
@@ -33,6 +52,7 @@ final class StatsStore: ObservableObject {
 
     var todaySessions: Int     { records[todayKey]?.sessions     ?? 0 }
     var todayFocusMinutes: Int { records[todayKey]?.focusMinutes ?? 0 }
+    var todayOvertimeMinutes: Int { records[todayKey]?.overtimeMinutes ?? 0 }
 
     var weekSessions: Int {
         let cal = Calendar.current
@@ -67,10 +87,12 @@ final class StatsStore: ObservableObject {
         return streak
     }
 
-    struct DayStat {
+    struct DayStat: Identifiable {
         let date: Date
         let sessions: Int
         let focusMinutes: Int
+        let overtimeMinutes: Int
+        var id: Date { date }
         var isToday: Bool { Calendar.current.isDateInToday(date) }
     }
 
@@ -79,7 +101,7 @@ final class StatsStore: ObservableObject {
         return (0..<n).compactMap { i -> DayStat? in
             guard let d = cal.date(byAdding: .day, value: -(n - 1 - i), to: Date()) else { return nil }
             let r = records[key(for: d)] ?? DayRecord()
-            return DayStat(date: d, sessions: r.sessions, focusMinutes: r.focusMinutes)
+            return DayStat(date: d, sessions: r.sessions, focusMinutes: r.focusMinutes, overtimeMinutes: r.overtimeMinutes)
         }
     }
 
@@ -97,6 +119,9 @@ final class StatsStore: ObservableObject {
         /// record time (stays accurate across schedule renames/deletes).
         /// nil for legacy entries — they ran under the default schedule.
         var scheduleName: String? = nil
+        /// Minutes past the planned end (overtime mode, 2.1.0); nil/0 for
+        /// legacy entries. `durationMinutes` stays the PLANNED value.
+        var overtimeMinutes: Int? = nil
 
         /// Display name for the log/exports: legacy entries count as
         /// Pomodoro (the pre-schedules default).
@@ -131,14 +156,17 @@ final class StatsStore: ObservableObject {
     var allTimeSessions:    Int { records.values.reduce(0) { $0 + $1.sessions } }
     var allTimeFocusMinutes: Int { records.values.reduce(0) { $0 + $1.focusMinutes } }
 
-    func recordSession(durationMinutes: Int, taskLabel: String = "", stepLabel: String? = nil, scheduleName: String? = nil) {
+    func recordSession(durationMinutes: Int, taskLabel: String = "", stepLabel: String? = nil, scheduleName: String? = nil, overtimeMinutes: Int = 0) {
         objectWillChange.send()
         var record = records[todayKey] ?? DayRecord()
         record.sessions += 1
-        record.focusMinutes += durationMinutes
+        // focusMinutes stays TOTAL (planned + overtime) — goals/streaks
+        // read honestly; overtimeMinutes is the breakdown dimension.
+        record.focusMinutes += durationMinutes + overtimeMinutes
+        record.overtimeMinutes += overtimeMinutes
         records[todayKey] = record
 
-        let entry = SessionEntry(timestamp: Date(), durationMinutes: durationMinutes, taskLabel: taskLabel, stepLabel: stepLabel, scheduleName: scheduleName)
+        let entry = SessionEntry(timestamp: Date(), durationMinutes: durationMinutes, taskLabel: taskLabel, stepLabel: stepLabel, scheduleName: scheduleName, overtimeMinutes: overtimeMinutes > 0 ? overtimeMinutes : nil)
         sessionLog.append(entry)
         // Area 1: no in-memory cap — the store is the source of truth.
         persistLog()
@@ -168,17 +196,33 @@ final class StatsStore: ObservableObject {
     struct DaySnapshot: Codable {
         var sessions: Int
         var focusMinutes: Int
+        var overtimeMinutes: Int
+
+        init(sessions: Int, focusMinutes: Int, overtimeMinutes: Int = 0) {
+            self.sessions = sessions
+            self.focusMinutes = focusMinutes
+            self.overtimeMinutes = overtimeMinutes
+        }
+
+        /// Tolerant decode: backups/synced data from before 2.1.0 has no
+        /// overtime key.
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            sessions        = try c.decodeIfPresent(Int.self, forKey: .sessions) ?? 0
+            focusMinutes    = try c.decodeIfPresent(Int.self, forKey: .focusMinutes) ?? 0
+            overtimeMinutes = try c.decodeIfPresent(Int.self, forKey: .overtimeMinutes) ?? 0
+        }
     }
 
     /// All daily counters keyed by canonical "yyyy-MM-dd", for backup export.
     var dailyStatsSnapshot: [String: DaySnapshot] {
-        records.mapValues { DaySnapshot(sessions: $0.sessions, focusMinutes: $0.focusMinutes) }
+        records.mapValues { DaySnapshot(sessions: $0.sessions, focusMinutes: $0.focusMinutes, overtimeMinutes: $0.overtimeMinutes) }
     }
 
     /// Current stored counters for a canonical day key ("yyyy-MM-dd").
     func dayStats(for dayKey: String) -> DaySnapshot {
         let r = records[dayKey] ?? DayRecord()
-        return DaySnapshot(sessions: r.sessions, focusMinutes: r.focusMinutes)
+        return DaySnapshot(sessions: r.sessions, focusMinutes: r.focusMinutes, overtimeMinutes: r.overtimeMinutes)
     }
 
     /// Current stored counters for the day containing `date`.
@@ -198,9 +242,10 @@ final class StatsStore: ObservableObject {
             let existing = records[day] ?? DayRecord()
             let merged = DayRecord(
                 sessions: max(existing.sessions, inc.sessions),
-                focusMinutes: max(existing.focusMinutes, inc.focusMinutes)
+                focusMinutes: max(existing.focusMinutes, inc.focusMinutes),
+                overtimeMinutes: max(existing.overtimeMinutes, inc.overtimeMinutes)
             )
-            if merged.sessions != existing.sessions || merged.focusMinutes != existing.focusMinutes {
+            if merged.sessions != existing.sessions || merged.focusMinutes != existing.focusMinutes || merged.overtimeMinutes != existing.overtimeMinutes {
                 records[day] = merged
                 changedDays += 1
             }

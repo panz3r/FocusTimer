@@ -205,11 +205,31 @@ struct TimerRingView: View {
                 .rotationEffect(.degrees(-90))
                 .animation(.linear(duration: 0.9), value: engine.progress)
 
+            // Overtime overlay (2.1.0): purple ring filling with the
+            // overtime's own progress while the base ring stays full.
+            if engine.isOvertime {
+                Circle()
+                    .trim(from: 0, to: engine.overtimeProgress)
+                    .stroke(.purple, style: StrokeStyle(lineWidth: trackWidth, lineCap: .round))
+                    .frame(width: size, height: size)
+                    .rotationEffect(.degrees(-90))
+                    .animation(.linear(duration: 0.9), value: engine.overtimeProgress)
+            }
+
             VStack(spacing: 6) {
-                Text(engine.formattedTime)
+                if engine.isOvertime {
+                    // Overtime layout (2.1.0): the planned duration moves
+                    // above, smaller; the big counter ticks the overtime.
+                    Text(engine.formattedTime)
+                        .font(.system(size: timeFontSize * 0.4, weight: .thin, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                        .contentTransition(.numericText())
+                }
+                Text(engine.isOvertime ? engine.overtimeFormatted : engine.formattedTime)
                     .font(.system(size: timeFontSize, weight: .thin, design: .monospaced))
-                    .contentTransition(.numericText(countsDown: true))
-                    .animation(.spring(response: 0.25, dampingFraction: 0.9), value: engine.formattedTime)
+                    .contentTransition(.numericText(countsDown: !engine.isOvertime))
+                    .animation(.spring(response: 0.25, dampingFraction: 0.9),
+                               value: engine.isOvertime ? engine.overtimeFormatted : engine.formattedTime)
 
                 Text(statusLabel)
                     .font(statusFont)
@@ -243,6 +263,7 @@ struct TimerRingView: View {
 
     private var statusLabel: String {
         if secretActive { return String(localized: "🎉 you found it!") }
+        if engine.isOvertime { return String(localized: "overtime") }
         if engine.isRunning {
             switch engine.taskLabel.trimmingCharacters(in: .whitespaces).lowercased() {
             case "🍅":                  return String(localized: "🍅 in progress")
@@ -312,10 +333,21 @@ struct RemoteSessionCaptionView: View {
     var body: some View {
         Group {
             if let remote = coordinator.remoteActiveSession, !engine.isRunning {
-                Text("\(Step.Kind(rawValue: remote.type)?.localizedName ?? remote.type) on \(remote.host) · \(remote.remainingSeconds / 60)m left")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .transition(.opacity)
+                if remote.overtime == true {
+                    // Overtime on the other Mac: derived from the clock,
+                    // frozen at pausedAt when paused (same as remaining).
+                    let reference = remote.pausedAt ?? Date()
+                    let overtimeMinutes = max(0, (Int(reference.timeIntervalSince(remote.startedAt)) - remote.durationSeconds) / 60)
+                    Text("\(Step.Kind(rawValue: remote.type)?.localizedName ?? remote.type) on \(remote.host) · +\(overtimeMinutes)m overtime")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .transition(.opacity)
+                } else {
+                    Text("\(Step.Kind(rawValue: remote.type)?.localizedName ?? remote.type) on \(remote.host) · \(remote.remainingSeconds / 60)m left")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .transition(.opacity)
+                }
             }
         }
     }
@@ -332,26 +364,56 @@ struct TimerControlsRow: View {
     private var color: Color { engine.currentStep.kind.defaultColor }
 
     var body: some View {
-        HStack(spacing: spacing) {
-            Button("Reset") { engine.reset() }
-                .buttonStyle(.bordered)
+        if engine.isOvertime {
+            // Overtime controls (2.1.0): Done/Next replace Start/Skip —
+            // both record planned + overtime; Reset keeps its
+            // abort-without-recording semantics.
+            HStack(spacing: spacing) {
+                Button("Reset") { engine.reset() }
+                    .buttonStyle(.bordered)
+                    .controlSize(controlSize)
+
+                Button {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { engine.done() }
+                } label: {
+                    Text("Done")
+                        .frame(minWidth: minWidth)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.purple)
                 .controlSize(controlSize)
 
-            Button {
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { engine.toggleTimer() }
-            } label: {
-                Text(engine.isRunning ? "Pause" : "Start")
-                    .frame(minWidth: minWidth)
-                    .contentTransition(.interpolate)
+                Button {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { engine.next() }
+                } label: {
+                    Text("Next")
+                        .frame(minWidth: minWidth)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(controlSize)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(color)
-            .controlSize(controlSize)
-            .animation(.easeInOut(duration: 0.2), value: color)
+        } else {
+            HStack(spacing: spacing) {
+                Button("Reset") { engine.reset() }
+                    .buttonStyle(.bordered)
+                    .controlSize(controlSize)
 
-            Button("Skip") { engine.skip() }
-                .buttonStyle(.bordered)
+                Button {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { engine.toggleTimer() }
+                } label: {
+                    Text(engine.isRunning ? "Pause" : "Start")
+                        .frame(minWidth: minWidth)
+                        .contentTransition(.interpolate)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(color)
                 .controlSize(controlSize)
+                .animation(.easeInOut(duration: 0.2), value: color)
+
+                Button("Skip") { engine.skip() }
+                    .buttonStyle(.bordered)
+                    .controlSize(controlSize)
+            }
         }
     }
 }
