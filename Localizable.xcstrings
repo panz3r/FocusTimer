@@ -2677,6 +2677,16 @@
           }
         }
       }
+    },
+    "Could not extract update": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Impossibile estrarre l'aggiornamento"
+          }
+        }
+      }
     }
   },
   "version": "1.3"

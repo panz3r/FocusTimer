@@ -23,7 +23,11 @@ final class AutoUpdater: ObservableObject {
     }
 
     private func download(url: URL) async {
-        let tmp = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("FocusTimer-update.dmg")
+        // Name the download by its extension: release assets are zips;
+        // legacy upstream assets were DMGs. install() branches on it.
+        let ext = url.pathExtension.lowercased()
+        let name = (ext == "dmg") ? "FocusTimer-update.dmg" : "FocusTimer-update.zip"
+        let tmp = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(name)
         try? FileManager.default.removeItem(at: tmp)
 
         do {
@@ -52,10 +56,35 @@ final class AutoUpdater: ObservableObject {
         }
 
         phase = .installing
-        await install(dmg: tmp)
+        await install(download: tmp)
     }
 
-    private func install(dmg: URL) async {
+    // MARK: - Install
+
+    private func install(download: URL) async {
+        switch download.pathExtension.lowercased() {
+        case "dmg":  await installDmg(download)
+        default:     await installZip(download)
+        }
+    }
+
+    /// Zip assets (the release pipeline's format): extract, then the
+    /// shared identity-aware replace.
+    private func installZip(_ zip: URL) async {
+        let extractDir = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("FocusTimer-update-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: extractDir, withIntermediateDirectories: true)
+
+        // ditto preserves the .app bundle's structure and metadata.
+        guard run("/usr/bin/ditto", ["-x", "-k", zip.path, extractDir.path]) == 0 else {
+            phase = .failed(String(localized: "Could not extract update")); return
+        }
+        installApp(from: extractDir)
+        try? FileManager.default.removeItem(at: extractDir)
+    }
+
+    /// Legacy DMG assets: mount, then the shared identity-aware replace.
+    private func installDmg(_ dmg: URL) async {
         let mountPoint = URL(fileURLWithPath: "/tmp/FocusTimer-update-mnt")
         try? FileManager.default.removeItem(at: mountPoint)
         try? FileManager.default.createDirectory(at: mountPoint, withIntermediateDirectories: true)
@@ -65,10 +94,18 @@ final class AutoUpdater: ObservableObject {
             phase = .failed(String(localized: "Could not mount update")); return
         }
 
-        // Identity-aware: install next to the RUNNING app, so a fork under a
-        // personal bundle id (or a non-/Applications install) updates itself
-        // instead of clobbering whatever FocusTimer.app sits in /Applications.
-        let src = mountPoint.appendingPathComponent("FocusTimer.app")
+        let installed = installApp(from: mountPoint)
+        _ = run("/usr/bin/hdiutil", ["detach", mountPoint.path, "-force"])
+        if !installed { return }
+    }
+
+    /// Identity-aware: install next to the RUNNING app, so a fork under a
+    /// personal bundle id (or a non-/Applications install) updates itself
+    /// instead of clobbering whatever FocusTimer.app sits in /Applications.
+    /// Returns false (after surfacing the failure) if the replace failed.
+    @discardableResult
+    private func installApp(from dir: URL) -> Bool {
+        let src = dir.appendingPathComponent("FocusTimer.app")
         let runningApp = Bundle.main.bundleURL                     // …/<dir>/FocusTimer.app
         let installDir = runningApp.deletingLastPathComponent()    // …/<dir>/
         let dst = installDir.appendingPathComponent("FocusTimer.app")
@@ -79,12 +116,9 @@ final class AutoUpdater: ObservableObject {
             try fm.copyItem(at: src, to: dst)
             _ = run("/usr/bin/xattr", ["-cr", dst.path])
         } catch {
-            _ = run("/usr/bin/hdiutil", ["detach", mountPoint.path, "-force"])
             phase = .failed(String(localized: "Could not replace app — try dragging manually"))
-            return
+            return false
         }
-
-        _ = run("/usr/bin/hdiutil", ["detach", mountPoint.path, "-force"])
 
         // Relaunch updated app then quit this instance
         let relaunch = Process()
@@ -92,6 +126,7 @@ final class AutoUpdater: ObservableObject {
         relaunch.arguments = ["-n", dst.path]
         try? relaunch.run()
         NSApplication.shared.terminate(nil)
+        return true
     }
 
     @discardableResult
