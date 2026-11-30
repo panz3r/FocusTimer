@@ -148,7 +148,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
 
         // Colored dot — only shown when session is active
         if engine.isRunning || engine.progress > 0 {
-            let dotColor = sessionNSColor(opacity: engine.isRunning ? 1.0 : 0.45)
+            let dotColor: NSColor
+            if engine.isOvertime {
+                dotColor = .systemPurple.withAlphaComponent(engine.isRunning ? 1.0 : 0.45)
+            } else {
+                dotColor = sessionNSColor(opacity: engine.isRunning ? 1.0 : 0.45)
+            }
             result.append(NSAttributedString(string: "● ", attributes: [
                 .foregroundColor: dotColor,
                 .font: NSFont.systemFont(ofSize: 9, weight: .bold),
@@ -156,8 +161,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
             ]))
         }
 
-        // Time
-        result.append(NSAttributedString(string: engine.formattedTime, attributes: [
+        // Time — overtime ticks UP with a "+" prefix (2.1.0)
+        result.append(NSAttributedString(string: engine.isOvertime ? engine.overtimeFormatted : engine.formattedTime, attributes: [
             .foregroundColor: NSColor.labelColor,
             .font: NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .regular)
         ]))

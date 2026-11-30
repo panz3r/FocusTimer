@@ -218,9 +218,9 @@ struct TimerRingView: View {
 
             VStack(spacing: 6) {
                 if engine.isOvertime {
-                    // Overtime layout (2.1.0): the planned duration moves
+                    // Overtime layout (2.1.0): the PLANNED duration moves
                     // above, smaller; the big counter ticks the overtime.
-                    Text(engine.formattedTime)
+                    Text(engine.plannedFormatted)
                         .font(.system(size: timeFontSize * 0.4, weight: .thin, design: .monospaced))
                         .foregroundStyle(.secondary)
                         .contentTransition(.numericText())
