@@ -13,9 +13,13 @@ concurrency:
 permissions:
   contents: read
 
+# One sequential job on ONE runner slot: the scarce resource is macOS
+# scheduling, not minutes (both macos-26 and xcode-27 pools have hit
+# ~15-min queue cancellations). Cheapest gate first — GitHub's default
+# step semantics short-circuit the rest on failure.
 jobs:
-  test:
-    name: Test (Debug)
+  ci:
+    name: Lint, Test & Build
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@v7.0.1
@@ -27,6 +31,13 @@ jobs:
           LATEST_XCODE=$(find /Applications -maxdepth 1 -name "Xcode*.app" | sort -V | tail -1)
           sudo xcode-select -s "$LATEST_XCODE"
           xcodebuild -version
+
+      - name: Run SwiftLint
+        run: |
+          # The xcode-27 image doesn't ship SwiftLint (the old parallel
+          # lint job installed it; the step survived the collapse).
+          which swiftlint > /dev/null || brew install -q swiftlint
+          swiftlint --strict
 
       - name: Run test suite
         run: |
@@ -43,41 +54,11 @@ jobs:
           path: ci-results.xcresult
           retention-days: 7
 
-  build:
-    name: Build (Release)
-    runs-on: xcode-27
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Select newest installed Xcode
-        run: |
-          LATEST_XCODE=$(find /Applications -maxdepth 1 -name "Xcode*.app" | sort -V | tail -1)
-          sudo xcode-select -s "$LATEST_XCODE"
-          xcodebuild -version
-
       # The exact build the release workflow ships — catches
-      # Release-config breakage on PRs instead of at tag time.
+      # Release-config breakage at PR time.
       - name: Build Release configuration
         run: |
           xcodebuild -project FocusTimer.xcodeproj -scheme FocusTimer \
             -configuration Release build \
             CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO \
             -quiet
-
-  lint:
-    name: Lint (SwiftLint)
-    runs-on: xcode-27
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install SwiftLint
-        run: brew install swiftlint
-
-      # Curated rules in .swiftlint.yml — blocking, matching the
-      # zero-build-warnings bar.
-      - name: Run SwiftLint
-        run: swiftlint --strict
