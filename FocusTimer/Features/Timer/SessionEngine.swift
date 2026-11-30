@@ -406,9 +406,15 @@ final class SessionEngine: ObservableObject {
 
     // MARK: - Overtime readouts (2.1.0)
 
-    /// The ticking overtime counter (counts UP, signed "+" prefix).
+    /// The ticking overtime counter (counts UP).
     var overtimeFormatted: String {
-        String(format: "+%02d:%02d", overtimeSeconds / 60, overtimeSeconds % 60)
+        String(format: "%02d:%02d", overtimeSeconds / 60, overtimeSeconds % 60)
+    }
+
+    /// The step's planned duration — frozen during overtime (the small
+    /// readout above the ticking overtime counter).
+    var plannedFormatted: String {
+        String(format: "%02d:%02d", sessionStartDuration / 60, sessionStartDuration % 60)
     }
 
     /// The overtime's own fraction of the step (drives the purple ring).
