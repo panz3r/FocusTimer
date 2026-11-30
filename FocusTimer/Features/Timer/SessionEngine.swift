@@ -46,9 +46,9 @@ final class SessionEngine: ObservableObject {
     }
     @Published var currentStep: Step
     @Published private(set) var currentStepIndex = 0
-    @Published private(set) var cycleCount = 0
     /// Completed work steps since the schedule started; drives the long-break
-    /// cadence (`completedWorkSteps % insertedLongBreakEvery == 0`).
+    /// cadence (`completedWorkSteps % insertedLongBreakEvery == 0`) and the
+    /// cycle counter (a cycle = a focus block — breaks never count).
     @Published private(set) var completedWorkSteps = 0
     /// Completed step minutes since the schedule started (`untilTotalMinutes`).
     @Published private(set) var accumulatedMinutes = 0
@@ -224,7 +224,6 @@ final class SessionEngine: ObservableObject {
     private func restartSchedulePositions() {
         pendingDayReset = false
         currentStepIndex = 0
-        cycleCount = 0
         completedWorkSteps = 0
         accumulatedMinutes = 0
         isScheduleFinished = false
@@ -326,7 +325,6 @@ final class SessionEngine: ObservableObject {
     private func applyFreshFirstStep() {
         pendingDayReset = false
         currentStepIndex = 0
-        cycleCount = 0
         completedWorkSteps = 0
         accumulatedMinutes = 0
         isScheduleFinished = false
@@ -370,14 +368,12 @@ final class SessionEngine: ObservableObject {
             after: currentStep,
             currentStepIndex: currentStepIndex,
             completedWorkSteps: completedWorkSteps,
-            accumulatedMinutes: accumulatedMinutes,
-            cycleCount: cycleCount
+            accumulatedMinutes: accumulatedMinutes
         ) else {
             finishSchedule()
             return
         }
 
-        if next.wrapped { cycleCount += 1 }
         applyLabelRule(entering: next.step, schedule: currentSchedule)
         applyStep(next.step, at: next.index)
     }
@@ -439,7 +435,6 @@ final class SessionEngine: ObservableObject {
         isScheduleFinished = false
         pendingDayReset = false
         currentStepIndex = 0
-        cycleCount = 0
         completedWorkSteps = 0
         accumulatedMinutes = 0
         pausedAtLocally = nil
@@ -494,7 +489,6 @@ final class SessionEngine: ObservableObject {
         let snapshot = SessionSnapshot(
             scheduleId: currentSchedule.id,
             stepIndex: currentStepIndex,
-            cycleCount: cycleCount,
             completedWorkSteps: completedWorkSteps,
             accumulatedMinutes: accumulatedMinutes,
             isScheduleFinished: isScheduleFinished,
@@ -557,7 +551,6 @@ final class SessionEngine: ObservableObject {
         currentSchedule = schedule
         currentStepIndex = snapshot.stepIndex
         currentStep = schedule.steps[snapshot.stepIndex]
-        cycleCount = snapshot.cycleCount
         completedWorkSteps = snapshot.completedWorkSteps
         accumulatedMinutes = snapshot.accumulatedMinutes
         taskLabel = snapshot.taskLabel

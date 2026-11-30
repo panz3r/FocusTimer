@@ -18,7 +18,6 @@ struct SessionSnapshotTests {
         SessionSnapshot(
             scheduleId: UUID(),
             stepIndex: 0,
-            cycleCount: 0,
             completedWorkSteps: 1,
             accumulatedMinutes: 25,
             isScheduleFinished: false,

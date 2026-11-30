@@ -11,7 +11,6 @@ struct ScheduleProgressionTests {
         var index = 0
         var workSteps = 0
         var accumulated = 0
-        var cycles = 0
         var kinds: [Step.Kind] = []
         var minutes: [Int] = [step.minutes]
 
@@ -23,12 +22,10 @@ struct ScheduleProgressionTests {
                 after: step,
                 currentStepIndex: index,
                 completedWorkSteps: workSteps,
-                accumulatedMinutes: accumulated,
-                cycleCount: cycles
+                accumulatedMinutes: accumulated
             ) else { break }
             step = next.step
             index = next.index
-            if next.wrapped { cycles += 1 }
             kinds.append(step.kind)
             minutes.append(step.minutes)
         }
@@ -53,8 +50,7 @@ struct ScheduleProgressionTests {
             after: schedule.steps[0],        // work
             currentStepIndex: 0,
             completedWorkSteps: 0,
-            accumulatedMinutes: 0,
-            cycleCount: 0
+            accumulatedMinutes: 0
         )
         #expect(next?.step.kind == .break)
         #expect(next?.step.minutes == 5)   // the plain short break, not the long one
@@ -86,18 +82,51 @@ struct ScheduleProgressionTests {
             repeatMode: .count(2)
         )
         let result = walk(schedule, iterations: 6)
-        // Two full cycles (w b w b) played, then the schedule finishes —
-        // kinds records NEXT-step kinds, so the 4th (final) completion
-        // produces none: 3 entries.
+        // "2 cycles" = 2 focus blocks: w b w b, then finished — the run
+        // ends after the second cycle's break (a rest boundary). kinds
+        // records NEXT-step kinds, so the final completion produces none.
         #expect(result.kinds == [.break, .work, .break])
+    }
+
+    @Test func countFinishesAtTheFocusForWorkOnlySchedules() {
+        // Single-step schedule: no break follows, so the run ends right
+        // at the Nth focus completion.
+        let schedule = Schedule(
+            name: "Solo",
+            steps: [Step(label: "Work", minutes: 25, kind: .work)],
+            repeatMode: .count(3)
+        )
+        let result = walk(schedule, iterations: 6)
+        #expect(result.kinds == [.work, .work])
+    }
+
+    @Test func countIgnoresBreaksInMultiFocusSchedules() {
+        // [Focus, Focus, Break] with .count(2): breaks never count, so
+        // two focus blocks + their shared break, then done.
+        let schedule = Schedule(
+            name: "Doubles",
+            steps: [
+                Step(label: "Focus", minutes: 25, kind: .work),
+                Step(label: "Focus", minutes: 25, kind: .work),
+                Step(label: "Break", minutes: 10, kind: .break)
+            ],
+            repeatMode: .count(2)
+        )
+        let result = walk(schedule, iterations: 6)
+        #expect(result.kinds == [.work, .break])
     }
 
     @Test func captions() {
         let multi = Schedule.legacyPomodoro(work: 25, shortBreak: 5, longBreakMinutes: 15, cadence: 4)
-        #expect(multi.caption(cycleCount: 0) == "Pomodoro · Cycle 1")
-        #expect(multi.caption(cycleCount: 3) == "Pomodoro · Cycle 4")
+        // Work steps show the cycle they open...
+        #expect(multi.caption(completedWorkSteps: 0, currentKind: .work, stepIndex: 0) == "Pomodoro · Cycle 1")
+        #expect(multi.caption(completedWorkSteps: 3, currentKind: .work, stepIndex: 0) == "Pomodoro · Cycle 4")
+        // ...breaks show the cycle they CLOSE — a break never advances
+        // the count.
+        #expect(multi.caption(completedWorkSteps: 3, currentKind: .break, stepIndex: 1) == "Pomodoro · Cycle 3")
 
+        // Single-step schedules show the true step position.
         let single = Schedule(name: "Deep Work", steps: [Step(label: "Deep Work", minutes: 90, kind: .work)])
-        #expect(single.caption(cycleCount: 2) == "Deep Work · Step 3")
+        #expect(single.caption(completedWorkSteps: 2, currentKind: .work, stepIndex: 2) == "Deep Work · Step 3")
     }
 }
