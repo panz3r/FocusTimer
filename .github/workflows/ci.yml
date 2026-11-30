@@ -33,7 +33,11 @@ jobs:
           xcodebuild -version
 
       - name: Run SwiftLint
-        run: swiftlint --strict
+        run: |
+          # The xcode-27 image doesn't ship SwiftLint (the old parallel
+          # lint job installed it; the step survived the collapse).
+          which swiftlint > /dev/null || brew install -q swiftlint
+          swiftlint --strict
 
       - name: Run test suite
         run: |
