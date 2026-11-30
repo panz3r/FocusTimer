@@ -14,6 +14,9 @@ struct Schedule: Codable, Identifiable, Equatable {
     var lastUsedLabel: String? = nil
     /// Daily goal target for this schedule (work steps only, decision D).
     var dailyGoal: Int = 8
+    /// Per-schedule opt-in: when the planned end of a work step is reached,
+    /// tracking continues as overtime instead of stopping (2.1.0).
+    var overtimeEnabled: Bool = false
 
     var hasLongBreak: Bool { longBreak != nil }
 
@@ -153,7 +156,7 @@ enum RepeatMode: Codable, Equatable {
 // the whole decode. Lives in an extension so the memberwise init survives.
 extension Schedule {
     enum CodingKeys: String, CodingKey {
-        case id, name, steps, longBreak, insertedLongBreakEvery, repeatMode, lastUsedLabel, dailyGoal
+        case id, name, steps, longBreak, insertedLongBreakEvery, repeatMode, lastUsedLabel, dailyGoal, overtimeEnabled
     }
 
     init(from decoder: Decoder) throws {
@@ -166,6 +169,7 @@ extension Schedule {
         repeatMode = try container.decodeIfPresent(RepeatMode.self, forKey: .repeatMode) ?? .infinite
         lastUsedLabel = try container.decodeIfPresent(String.self, forKey: .lastUsedLabel)
         dailyGoal = try container.decodeIfPresent(Int.self, forKey: .dailyGoal) ?? 8
+        overtimeEnabled = try container.decodeIfPresent(Bool.self, forKey: .overtimeEnabled) ?? false
     }
 }
 
