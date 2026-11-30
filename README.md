@@ -46,6 +46,7 @@
 - **Menu bar native** — one click away, never clutters the Dock
 - **Animated progress ring** — smooth arc with a pulsing glow while your session runs
 - **Custom schedules** — data-driven step sequences beyond Pomodoro: Deep Work (90/20), 52/17 Flowtime, Sprint Focus, or build your own
+- **Overtime** — per-schedule opt-in: when a focus step ends, tracking continues (purple overlay ring, ticking overtime counter, Done/Next controls); logged as `52:00 + 5:00`, charted in Stats
 - **Long-break cadence** — an automatic long break replaces the next break after every N work steps
 - **Repeat modes** — run always, a fixed number of cycles, or against a total-minutes budget (the final step is trimmed to fit)
 - **Auto-advance** — transitions automatically between steps
