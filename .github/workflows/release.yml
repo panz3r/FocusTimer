@@ -39,11 +39,12 @@ jobs:
             CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO \
             -quiet
 
-      - name: Package (ditto preserves the .app bundle)
+      - name: Package (zip + dmg; the dmg keeps legacy DMG-only updaters working)
         run: |
           APP=$(ls -d ~/Library/Developer/Xcode/DerivedData/FocusTimer-*/Build/Products/Release/FocusTimer.app)
           ditto -c -k --sequesterRsrc --keepParent "$APP" "FocusTimer-${GITHUB_REF_NAME}.zip"
           unzip -t "FocusTimer-${GITHUB_REF_NAME}.zip" > /dev/null
+          hdiutil create -volname FocusTimer -srcfolder "$APP" -ov -format UDZO "FocusTimer-${GITHUB_REF_NAME}.dmg" > /dev/null
 
       - name: Create release (auto-seeded notes)
         env:
@@ -71,6 +72,6 @@ jobs:
           # stable versions.
           EXTRA_FLAGS=""
           case "$GITHUB_REF_NAME" in *-*) EXTRA_FLAGS="--prerelease";; esac
-          gh release create "$GITHUB_REF_NAME" "FocusTimer-${GITHUB_REF_NAME}.zip" \
+          gh release create "$GITHUB_REF_NAME" "FocusTimer-${GITHUB_REF_NAME}.dmg" "FocusTimer-${GITHUB_REF_NAME}.zip" \
             --title "FocusTimer $GITHUB_REF_NAME" \
             --notes-file release-notes.md $EXTRA_FLAGS
