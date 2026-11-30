@@ -17,13 +17,16 @@ struct Schedule: Codable, Identifiable, Equatable {
 
     var hasLongBreak: Bool { longBreak != nil }
 
-    /// Popover/main-window caption ("Pomodoro · Cycle 2" for multi-step
-    /// schedules; "Deep Work · Step 3" for single-step ones).
-    func caption(cycleCount: Int) -> String {
+    /// Popover/main-window caption. Cycles count focus blocks: a work
+    /// step shows the cycle it opens ("Cycle 4"); a break shows the
+    /// cycle it closes ("Cycle 3" after focus 3) — a break never
+    /// advances the count. Single-step schedules show the step position.
+    func caption(completedWorkSteps: Int, currentKind: Step.Kind, stepIndex: Int) -> String {
         if steps.count > 1 {
-            return "\(name) · Cycle \(cycleCount + 1)"
+            let cycle = currentKind == .work ? completedWorkSteps + 1 : completedWorkSteps
+            return "\(name) · Cycle \(cycle)"
         }
-        return "\(name) · Step \(cycleCount + 1)"
+        return "\(name) · Step \(stepIndex + 1)"
     }
 
     /// Pure progression engine (Area 4): given the just-completed step and
@@ -35,25 +38,27 @@ struct Schedule: Codable, Identifiable, Equatable {
         after finishedStep: Step,
         currentStepIndex: Int,
         completedWorkSteps: Int,
-        accumulatedMinutes: Int,
-        cycleCount: Int
-    ) -> (step: Step, index: Int, wrapped: Bool, finished: Bool)? {
+        accumulatedMinutes: Int
+    ) -> (step: Step, index: Int)? {
         guard !schedule.steps.isEmpty else { return nil }
 
         let nextIndex = (currentStepIndex + 1) % schedule.steps.count
-        let wrapped = nextIndex == 0
-        let nextCycleCount = cycleCount + (wrapped ? 1 : 0)
+        var nextStep = schedule.steps[nextIndex]
 
         switch schedule.repeatMode {
         case .count(let n):
-            if wrapped, nextCycleCount >= n { return nil }
+            // "N cycles" = N focus blocks (a break never counts). The run
+            // finishes after the Nth focus's break — a rest boundary — or
+            // immediately when no rest follows (work-only schedules).
+            if completedWorkSteps >= n {
+                if finishedStep.kind != .work { return nil }
+                if nextStep.kind == .work { return nil }
+            }
         case .untilTotalMinutes(let budget):
             if accumulatedMinutes >= budget { return nil }
         case .infinite:
             break
         }
-
-        var nextStep = schedule.steps[nextIndex]
 
         // Long-break upgrade: after every Nth completed work step, the next
         // break is served as the schedule's long break (legacy parity: the
@@ -77,7 +82,7 @@ struct Schedule: Codable, Identifiable, Equatable {
             }
         }
 
-        return (nextStep, nextIndex, wrapped, false)
+        return (nextStep, nextIndex)
     }
 
     /// The default (pre-schedules) strategy's name — also the fallback

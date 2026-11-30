@@ -19,7 +19,6 @@ import Foundation
 struct SessionSnapshot: Codable, Equatable {
     let scheduleId: UUID
     let stepIndex: Int
-    let cycleCount: Int
     let completedWorkSteps: Int
     let accumulatedMinutes: Int
     let isScheduleFinished: Bool

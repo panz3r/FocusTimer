@@ -27,7 +27,7 @@ struct MainWindowView: View {
                 statusFont: .caption
             )
 
-            ScheduleCaptionView(schedule: engine.currentSchedule, cycleCount: engine.cycleCount)
+            ScheduleCaptionView(schedule: engine.currentSchedule, completedWorkSteps: engine.completedWorkSteps, currentKind: engine.currentStep.kind, stepIndex: engine.currentStepIndex)
 
             StepDotsRow(
                 schedule: engine.currentSchedule,

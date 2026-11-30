@@ -34,7 +34,7 @@ struct ContentView: View {
                 spacing: 10
             )
 
-            ScheduleCaptionView(schedule: engine.currentSchedule, cycleCount: engine.cycleCount)
+            ScheduleCaptionView(schedule: engine.currentSchedule, completedWorkSteps: engine.completedWorkSteps, currentKind: engine.currentStep.kind, stepIndex: engine.currentStepIndex)
 
             // Break prompt
             if engine.currentStep.kind != .work, !breakPrompt.isEmpty {

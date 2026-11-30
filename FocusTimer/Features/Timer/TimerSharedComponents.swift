@@ -289,12 +289,18 @@ struct StepDotsRow: View {
 
 struct ScheduleCaptionView: View {
     let schedule: Schedule
-    let cycleCount: Int
+    let completedWorkSteps: Int
+    let currentKind: Step.Kind
+    let stepIndex: Int
 
     var body: some View {
-        Text(schedule.caption(cycleCount: cycleCount))
-            .font(.caption2)
-            .foregroundStyle(.secondary)
+        Text(schedule.caption(
+            completedWorkSteps: completedWorkSteps,
+            currentKind: currentKind,
+            stepIndex: stepIndex
+        ))
+        .font(.caption2)
+        .foregroundStyle(.secondary)
     }
 }
 
