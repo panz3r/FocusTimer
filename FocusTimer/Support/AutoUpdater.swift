@@ -111,6 +111,20 @@ final class AutoUpdater: ObservableObject {
         let dst = installDir.appendingPathComponent("FocusTimer.app")
         let fm  = FileManager.default
 
+        // Last line of defense (2.2.0): verify the incoming bundle runs on
+        // THIS macOS before removing the running app — the feed gate can
+        // miss (no marker, hand-edited notes); the artifact's own plist
+        // cannot lie.
+        let plistPath = src.appendingPathComponent("Contents/Info.plist").path
+        if let raw = runCapture("/usr/bin/plutil", ["-extract", "LSMinimumSystemVersion",
+                                                    "raw", "-expect", "string", plistPath])?
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+           let required = UpdateCompatibility.requiredMacOS(fromBody: "minimum-system-version: \(raw)"),
+           !UpdateCompatibility.runningOSMeets(major: required.major, minor: required.minor) {
+            phase = .failed(String(localized: "This update requires macOS \(required.major).\(required.minor) — the current app was left untouched."))
+            return false
+        }
+
         do {
             if fm.fileExists(atPath: dst.path) { try fm.removeItem(at: dst) }
             try fm.copyItem(at: src, to: dst)
@@ -139,5 +153,21 @@ final class AutoUpdater: ObservableObject {
         try? p.run()
         p.waitUntilExit()
         return p.terminationStatus
+    }
+
+    /// Runs a tool, capturing stdout (nil on a non-zero exit). Output is
+    /// expected to be tiny (a plist value) — safe against pipe deadlock.
+    private func runCapture(_ exe: String, _ args: [String]) -> String? {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: exe)
+        p.arguments = args
+        let pipe = Pipe()
+        p.standardOutput = pipe
+        p.standardError  = FileHandle.nullDevice
+        try? p.run()
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        guard p.terminationStatus == 0 else { return nil }
+        return String(data: data, encoding: .utf8)
     }
 }
