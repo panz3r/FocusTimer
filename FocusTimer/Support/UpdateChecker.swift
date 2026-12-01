@@ -5,6 +5,9 @@ final class UpdateChecker: ObservableObject {
 
     @Published var availableVersion: String? = nil
     @Published var downloadURL: String? = nil
+    /// A newer release exists that this Mac cannot run (2.2.0): the banner
+    /// informs — no install action is ever offered for it.
+    @Published var incompatibleUpdate: (version: String, requires: String)? = nil
 
     private let current: String
 
@@ -25,13 +28,26 @@ final class UpdateChecker: ObservableObject {
             req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
             guard let (data, _) = try? await URLSession.shared.data(for: req),
                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let tag  = json["tag_name"] as? String else { return }
+                  let tag  = json["tag_name"] as? String,
+                  let body = json["body"] as? String else { return }
             let remote = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
             guard isNewer(remote, than: current) else { return }
-            let url = (json["assets"] as? [[String: Any]])?.first?["browser_download_url"] as? String
             await MainActor.run {
+                // OS gate (2.2.0): a newer release may require a newer
+                // macOS than this Mac runs — inform, don't offer (the
+                // installer would otherwise brick the install).
+                if let required = UpdateCompatibility.requiredMacOS(fromBody: body),
+                   !UpdateCompatibility.runningOSMeets(major: required.major, minor: required.minor) {
+                    incompatibleUpdate = (remote, "\(required.major).\(required.minor)")
+                    availableVersion = nil
+                    downloadURL = nil
+                    return
+                }
+                incompatibleUpdate = nil
                 availableVersion = remote
-                downloadURL = url
+                downloadURL = UpdateCompatibility.preferredAssetURL(
+                    fromAssets: (json["assets"] as? [[String: Any]]) ?? []
+                )
             }
         }
     }
