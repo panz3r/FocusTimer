@@ -62,4 +62,24 @@ final class UpdateChecker: ObservableObject {
         }
         return false
     }
+
+    /// The human-facing releases page, derived from the configured API
+    /// endpoint (update.apiURL) — no hard-coded repo anywhere: the
+    /// fallback banner opens wherever updates are actually served from.
+    /// `…/repos/OWNER/REPO/releases/latest` → `…/OWNER/REPO/releases/latest`.
+    static func releasesPage(fromAPIURL apiString: String) -> URL? {
+        guard let apiURL = URL(string: apiString),
+              let range = apiString.range(of: "/repos/") else { return nil }
+        let tail = apiString[range.upperBound...]                 // OWNER/REPO/…
+        let ownerRepo = tail.split(separator: "/").prefix(2).joined(separator: "/")
+        guard !ownerRepo.isEmpty else { return nil }
+        let apiHost = apiURL.host ?? "github.com"
+        let webHost = apiHost == "api.github.com" ? "github.com" : apiHost
+        return URL(string: "https://\(webHost)/\(ownerRepo)/releases/latest")
+    }
+
+    var releasesPageURL: URL? {
+        guard let apiString = UserDefaults.standard.string(forKey: UserDefaultsKeys.updateApiURL) else { return nil }
+        return Self.releasesPage(fromAPIURL: apiString)
+    }
 }

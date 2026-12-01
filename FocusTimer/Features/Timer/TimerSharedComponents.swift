@@ -508,8 +508,10 @@ struct UpdateBannersView: View {
                 Button {
                     if let url = updater.downloadURL {
                         AutoUpdater.shared.startUpdate(from: url)
-                    } else {
-                        NSWorkspace.shared.open(URL(string: "https://github.com/panz3r/FocusTimer/releases/latest")!)
+                    } else if let page = updater.releasesPageURL {
+                        // No asset in the feed — the releases page derived
+                        // from the configured endpoint (never hard-coded).
+                        NSWorkspace.shared.open(page)
                     }
                 } label: {
                     HStack(spacing: 5) {
