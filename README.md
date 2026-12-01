@@ -172,6 +172,11 @@ Or open `FocusTimer.xcodeproj` in Xcode and press **⌘R**.
 > defaults write com.focustimer.app update.apiURL \
 >   "https://api.github.com/repos/panz3r/FocusTimer/releases/latest"
 > ```
+>
+> **OS compatibility (2.2.0+):** each release's notes carry a
+> machine-readable minimum-macOS marker; the updater refuses offers
+> (and installs) that this Mac can't run — an older macOS simply stays
+> on its current version.
 
 > **Bundle identifier:** the default is `com.focustimer.app`, defined in
 > `FocusTimer/Config.xcconfig`. To personalize it (e.g. to run your fork

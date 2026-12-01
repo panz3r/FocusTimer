@@ -481,8 +481,24 @@ struct UpdateBannersView: View {
     var body: some View {
         VStack(spacing: 6) {
             if let ver = updater.availableVersion { updateBanner(ver) }
+            if let inc = updater.incompatibleUpdate { incompatibleBanner(inc) }
             if case .failed(let msg) = autoUpdater.phase { errorBanner(msg) }
         }
+    }
+
+    /// OS-incompatible update (2.2.0): informational only — no install
+    /// action, the running app stays untouched.
+    private func incompatibleBanner(_ info: (version: String, requires: String)) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: "info.circle")
+            Text("v\(info.version) requires macOS \(info.requires) — not available for this Mac")
+                .font(.caption2)
+        }
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 6)
+        .background(Color.secondary.opacity(0.15))
+        .clipShape(RoundedRectangle(cornerRadius: 7))
     }
 
     private func updateBanner(_ ver: String) -> some View {
@@ -493,7 +509,7 @@ struct UpdateBannersView: View {
                     if let url = updater.downloadURL {
                         AutoUpdater.shared.startUpdate(from: url)
                     } else {
-                        NSWorkspace.shared.open(URL(string: "https://github.com/lumenworksco/FocusTimer/releases/latest")!)
+                        NSWorkspace.shared.open(URL(string: "https://github.com/panz3r/FocusTimer/releases/latest")!)
                     }
                 } label: {
                     HStack(spacing: 5) {
