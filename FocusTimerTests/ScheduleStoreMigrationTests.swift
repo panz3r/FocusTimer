@@ -89,4 +89,33 @@ struct ScheduleStoreMigrationTests {
         only.delete(id: only.active!.id)
         #expect(only.schedules.count == 1)
     }
+
+    // MARK: - Goal units (2.3.0)
+
+    @Test func goalUnitDecodesTolerantly() {
+        let defaults = makeDefaults()
+        // schedules.v1 written before 2.3.0: no goalUnit key — the unit
+        // defaults to .sessions and the stored amount survives (the
+        // per-schedule-goal one-shot migration is flagged as done).
+        defaults.set(true, forKey: "schedules.goalPerSchedule_v4")
+        let legacy = #"{"id":"AAAAAAAA-BBBB-CCCC-DDDD-000000000001","name":"Old","steps":[{"id":"AAAAAAAA-BBBB-CCCC-DDDD-000000000002","label":"Focus","minutes":25,"kind":"work"}],"dailyGoal":6}"#.data(using: .utf8)!
+        defaults.set([legacy], forKey: "schedules.v1")
+        let reloaded = ScheduleStore(defaults: defaults)
+        #expect(reloaded.schedules[0].goalUnit == .sessions)
+        #expect(reloaded.schedules[0].dailyGoal == 6)
+    }
+
+    @Test func goalUnitRoundTrips() throws {
+        let defaults = makeDefaults()
+        var schedule = Schedule(name: "Minutes Goal", steps: [Step(label: "Focus", minutes: 90, kind: .work)])
+        schedule.goalUnit = .focusMinutes
+        schedule.dailyGoal = 240
+        let store = ScheduleStore(defaults: defaults)
+        store.save(schedule)
+
+        let reloaded = ScheduleStore(defaults: defaults)
+        let saved = reloaded.schedules.first { $0.id == schedule.id }
+        #expect(saved?.goalUnit == .focusMinutes)
+        #expect(saved?.dailyGoal == 240)
+    }
 }
