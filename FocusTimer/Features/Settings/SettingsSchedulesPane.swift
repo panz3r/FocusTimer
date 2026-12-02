@@ -82,8 +82,22 @@ struct SchedulesPane: View {
                 }
 
                 Divider()
+                SettingsRow("Goal unit") {
+                    Picker("", selection: $engine.currentSchedule.goalUnit) {
+                        Text("Sessions").tag(GoalUnit.sessions)
+                        Text("Focus minutes").tag(GoalUnit.focusMinutes)
+                    }
+                    .labelsHidden()
+                    .frame(width: 130)
+                }
+
+                Divider()
                 SettingsRow("Daily goal") {
-                    Stepper("\(engine.currentSchedule.dailyGoal) sessions", value: $engine.currentSchedule.dailyGoal, in: 1...20)
+                    if engine.currentSchedule.goalUnit == .focusMinutes {
+                        Stepper("\(engine.currentSchedule.dailyGoal) min", value: $engine.currentSchedule.dailyGoal, in: 15...720, step: 15)
+                    } else {
+                        Stepper("\(engine.currentSchedule.dailyGoal) sessions", value: $engine.currentSchedule.dailyGoal, in: 1...20)
+                    }
                 }
 
                 Divider()

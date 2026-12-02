@@ -427,7 +427,7 @@ struct GoalFooterView: View {
     private var color: Color { engine.currentStep.kind.defaultColor }
 
     var body: some View {
-        let done    = engine.completedPomodoros
+        let done    = engine.goalDone
         let goal    = engine.dailyGoal
         let reached = done >= goal
 
@@ -437,11 +437,21 @@ struct GoalFooterView: View {
                     .foregroundStyle(reached ? .green : color)
                     .font(.caption)
 
-                Text(reached ? "Goal reached · \(done) sessions" : "\(done) of \(goal) sessions today")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .contentTransition(.numericText())
-                    .animation(.spring(response: 0.4), value: done)
+                // Unit-aware (2.3.0): sessions or total focus minutes
+                // (overtime included — the 2.1.0 semantics).
+                if engine.currentSchedule.goalUnit == .focusMinutes {
+                    Text(reached ? "Goal reached · \(goal) min" : "\(done) of \(goal) min today")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .contentTransition(.numericText())
+                        .animation(.spring(response: 0.4), value: done)
+                } else {
+                    Text(reached ? "Goal reached · \(done) sessions" : "\(done) of \(goal) sessions today")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .contentTransition(.numericText())
+                        .animation(.spring(response: 0.4), value: done)
+                }
 
                 Spacer()
 

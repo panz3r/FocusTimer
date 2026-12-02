@@ -60,7 +60,7 @@
 
 ### Schedules & goals
 - **Schedule picker** — switch between schedules (locked while a session runs; reset first)
-- **Per-schedule daily goal** — each schedule carries its own session target; the goal footer tracks progress
+- **Per-schedule daily goal** — in **completed sessions** or **total focus minutes** (your choice per schedule; overtime counts toward minutes goals); the goal footer tracks progress
 - **Schedule editor** — name, ordered steps (label, minutes, kind), long-break cadence, repeat mode
 
 ### Stats & insights

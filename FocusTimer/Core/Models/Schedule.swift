@@ -14,6 +14,9 @@ struct Schedule: Codable, Identifiable, Equatable {
     var lastUsedLabel: String? = nil
     /// Daily goal target for this schedule (work steps only, decision D).
     var dailyGoal: Int = 8
+    /// The goal's unit (2.3.0): `.sessions` or `.focusMinutes` — the
+    /// amount's meaning.
+    var goalUnit: GoalUnit = .sessions
     /// Per-schedule opt-in: when the planned end of a work step is reached,
     /// tracking continues as overtime instead of stopping (2.1.0).
     var overtimeEnabled: Bool = false
@@ -151,12 +154,21 @@ enum RepeatMode: Codable, Equatable {
     case untilTotalMinutes(Int)     // stop after N minutes of completed steps
 }
 
+/// The daily goal's unit (2.3.0): completed sessions or total focus
+/// minutes. The schedule's `dailyGoal` is the AMOUNT; the unit gives it
+/// meaning. Overtime counts toward the minutes goal (total-focus
+/// semantics, matching focusMinutes).
+enum GoalUnit: String, Codable {
+    case sessions
+    case focusMinutes
+}
+
 // Tolerant decoding: fields added after v1 (like dailyGoal) default
 // gracefully when missing from older stores/backups, instead of failing
 // the whole decode. Lives in an extension so the memberwise init survives.
 extension Schedule {
     enum CodingKeys: String, CodingKey {
-        case id, name, steps, longBreak, insertedLongBreakEvery, repeatMode, lastUsedLabel, dailyGoal, overtimeEnabled
+        case id, name, steps, longBreak, insertedLongBreakEvery, repeatMode, lastUsedLabel, dailyGoal, overtimeEnabled, goalUnit
     }
 
     init(from decoder: Decoder) throws {
@@ -170,6 +182,7 @@ extension Schedule {
         lastUsedLabel = try container.decodeIfPresent(String.self, forKey: .lastUsedLabel)
         dailyGoal = try container.decodeIfPresent(Int.self, forKey: .dailyGoal) ?? 8
         overtimeEnabled = try container.decodeIfPresent(Bool.self, forKey: .overtimeEnabled) ?? false
+        goalUnit = try container.decodeIfPresent(GoalUnit.self, forKey: .goalUnit) ?? .sessions
     }
 }
 
