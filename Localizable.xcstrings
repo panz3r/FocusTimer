@@ -2807,6 +2807,46 @@
           }
         }
       }
+    },
+    "Goal unit": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Unità obiettivo"
+          }
+        }
+      }
+    },
+    "Focus minutes": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Minuti di focus"
+          }
+        }
+      }
+    },
+    "Goal reached · %lld min": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Obiettivo raggiunto · %lld min"
+          }
+        }
+      }
+    },
+    "%lld of %lld min today": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "%lld di %lld min oggi"
+          }
+        }
+      }
     }
   },
   "version": "1.3"

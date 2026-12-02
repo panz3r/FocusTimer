@@ -400,6 +400,15 @@ final class SessionEngine: ObservableObject {
     /// Per-schedule daily goal (Area 4 follow-up).
     var dailyGoal: Int { currentSchedule.dailyGoal }
 
+    /// Today's done-value toward the goal, in the schedule's unit (2.3.0):
+    /// completed sessions, or TOTAL focus minutes (overtime included —
+    /// the 2.1.0 semantics: you focused the time, the goal counts it).
+    var goalDone: Int {
+        currentSchedule.goalUnit == .sessions
+            ? completedPomodoros
+            : StatsStore.shared.todayFocusMinutes
+    }
+
     var formattedTime: String {
         String(format: "%02d:%02d", timeRemaining / 60, timeRemaining % 60)
     }
