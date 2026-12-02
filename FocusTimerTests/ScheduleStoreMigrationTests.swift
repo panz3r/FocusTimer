@@ -98,8 +98,8 @@ struct ScheduleStoreMigrationTests {
         // defaults to .sessions and the stored amount survives (the
         // per-schedule-goal one-shot migration is flagged as done).
         defaults.set(true, forKey: "schedules.goalPerSchedule_v4")
-        let legacy = #"{"id":"AAAAAAAA-BBBB-CCCC-DDDD-000000000001","name":"Old","steps":[{"id":"AAAAAAAA-BBBB-CCCC-DDDD-000000000002","label":"Focus","minutes":25,"kind":"work"}],"dailyGoal":6}"#.data(using: .utf8)!
-        defaults.set([legacy], forKey: "schedules.v1")
+        let legacy = #"[{"id":"AAAAAAAA-BBBB-CCCC-DDDD-000000000001","name":"Old","steps":[{"id":"AAAAAAAA-BBBB-CCCC-DDDD-000000000002","label":"Focus","minutes":25,"kind":"work"}],"dailyGoal":6}]"#.data(using: .utf8)!
+        defaults.set(legacy, forKey: "schedules.v1")
         let reloaded = ScheduleStore(defaults: defaults)
         #expect(reloaded.schedules[0].goalUnit == .sessions)
         #expect(reloaded.schedules[0].dailyGoal == 6)

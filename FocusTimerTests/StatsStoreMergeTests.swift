@@ -87,8 +87,8 @@ struct StatsStoreMergeTests {
     @Test func scheduleOvertimeToggleDecodesTolerantly() {
         let (_, defaults) = makeStore()
         // schedules.v1 written before 2.1.0: no overtimeEnabled key.
-        let legacy = #"{"id":"AAAAAAAA-BBBB-CCCC-DDDD-000000000001","name":"Old","steps":[{"id":"AAAAAAAA-BBBB-CCCC-DDDD-000000000002","label":"Focus","minutes":25,"kind":"work"}]}"#.data(using: .utf8)!
-        defaults.set([legacy], forKey: UserDefaultsKeys.schedulesStore)
+        let legacy = #"[{"id":"AAAAAAAA-BBBB-CCCC-DDDD-000000000001","name":"Old","steps":[{"id":"AAAAAAAA-BBBB-CCCC-DDDD-000000000002","label":"Focus","minutes":25,"kind":"work"}]}]"#.data(using: .utf8)!
+        defaults.set(legacy, forKey: UserDefaultsKeys.schedulesStore)
         let reloaded = ScheduleStore(defaults: defaults)
         #expect(reloaded.schedules[0].overtimeEnabled == false)
     }
