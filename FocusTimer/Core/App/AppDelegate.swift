@@ -317,5 +317,5 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
     @objc private func menuToggle()   { engine.toggleTimer() }
     @objc private func menuSkip()     { engine.skip() }
     @objc private func menuReset()    { engine.reset() }
-    @objc private func menuSettings() { ModernSettingsWindowController.shared.open(engine: engine, settings: settings) }
+    @objc private func menuSettings() { SettingsWindowController.shared.open(engine: engine, settings: settings) }
 }

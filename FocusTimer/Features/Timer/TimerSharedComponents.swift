@@ -75,7 +75,7 @@ struct TimerHeaderBar: View {
                 Button {
                     // The header bar only carries the engine; fetch the
                     // settings singleton for the settings window.
-                    ModernSettingsWindowController.shared.open(
+                    SettingsWindowController.shared.open(
                         engine: SessionEngine.shared,
                         settings: AppSettings.shared
                     )
