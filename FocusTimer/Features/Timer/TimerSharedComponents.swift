@@ -142,7 +142,7 @@ struct TaskLabelField: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .background(Color(NSColor.controlBackgroundColor))
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 7))
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 7))
