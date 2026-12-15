@@ -18,6 +18,7 @@ final class ScheduleStore: ObservableObject {
     private static let activeKey = UserDefaultsKeys.schedulesActive
     private static let migratedKey = "schedules.migrated_v1"
     private static let goalMigrationKey = "schedules.goalPerSchedule_v4"
+    private static let canonicalShapeKey = "schedules.canonical_v5"
 
     private let defaults: UserDefaults
 
@@ -85,6 +86,7 @@ final class ScheduleStore: ObservableObject {
                 activeScheduleId = schedules.first?.id
             }
             applyPerScheduleGoalMigrationIfNeeded()
+            applyCanonicalShapeMigrationIfNeeded()
             return
         }
 
@@ -118,16 +120,45 @@ final class ScheduleStore: ObservableObject {
     /// per-schedule field. One-shot: seed every stored schedule with the
     /// legacy global goal so the user's target carries over (they can then
     /// differentiate per schedule). Required migration — preserves data.
+    /// Uses the INJECTED defaults (the flag's domain = the store's own —
+    /// test-isolated).
     private func applyPerScheduleGoalMigrationIfNeeded() {
-        let ud = UserDefaults.standard
-        guard ud.object(forKey: Self.goalMigrationKey) == nil else { return }
-        let legacyGoal = ud.object(forKey: UserDefaultsKeys.dailyGoal) as? Int ?? 8
+        guard defaults.object(forKey: Self.goalMigrationKey) == nil else { return }
+        let legacyGoal = defaults.object(forKey: UserDefaultsKeys.dailyGoal) as? Int ?? 8
         schedules = schedules.map { schedule in
             var updated = schedule
             updated.dailyGoal = legacyGoal
             return updated
         }
         persist()
-        ud.set(true, forKey: Self.goalMigrationKey)
+        defaults.set(true, forKey: Self.goalMigrationKey)
+    }
+
+    /// 3.0.0: the Pomodoro-shape normalization (one-shot): every schedule
+    /// = [focus] (+ [the first break after it]). The settings UI edits
+    /// the canonical fields; non-canonical stored schedules
+    /// (multi-focus / multi-break) trim to the shape here — extras drop.
+    /// Injected defaults: the flag's domain = the store's own.
+    private func applyCanonicalShapeMigrationIfNeeded() {
+        guard defaults.object(forKey: Self.canonicalShapeKey) == nil else { return }
+        schedules = schedules.map { schedule in
+            var s = schedule
+            let workIndex = s.steps.firstIndex { $0.kind == .work }
+            // NB: dropFirst's slice keeps the original's indices —
+            // firstIndex is already absolute; no offset math.
+            let breakIndex = workIndex.flatMap { work in
+                s.steps.dropFirst(work + 1).firstIndex { $0.kind != .work }
+            }
+            var steps: [Step] = []
+            if let workIndex { steps.append(s.steps[workIndex]) }
+            if let breakIndex { steps.append(s.steps[breakIndex]) }
+            if steps.isEmpty {
+                steps = [Step(label: Step.Kind.work.defaultLabel, minutes: 25, kind: .work)]
+            }
+            s.steps = steps
+            return s
+        }
+        persist()
+        defaults.set(true, forKey: Self.canonicalShapeKey)
     }
 }

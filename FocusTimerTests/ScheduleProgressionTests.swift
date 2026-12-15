@@ -42,6 +42,22 @@ struct ScheduleProgressionTests {
         ])
     }
 
+    @Test func cadenceInsertsLongBreakWithoutShortBreaks() {
+        // A no-break schedule (Deep Work-style) with a cadence: the long
+        // break is SERVED between focus blocks — focus, long, focus, long…
+        let schedule = Schedule(
+            name: "Deep Work",
+            steps: [Step(label: "Deep Work", minutes: 90, kind: .work)],
+            longBreak: Step(label: "Long Break", minutes: 20, kind: .longBreak),
+            insertedLongBreakEvery: 2
+        )
+        let result = walk(schedule, iterations: 5)
+        // The cadence counts WORK steps: the long break lands after every
+        // 2nd focus — focus, focus, LONG, focus, focus, LONG…
+        #expect(result.kinds == [.work, .longBreak, .work, .work, .longBreak])
+        #expect(result.minutes == [90, 90, 20, 90, 90, 20])   // + the seeded first step
+    }
+
     @Test func zeroWorkUpgradeGuard() {
         // Before any work completes, 0 % N == 0 must NOT upgrade the break.
         let schedule = Schedule.legacyPomodoro(work: 25, shortBreak: 5, longBreakMinutes: 15, cadence: 4)

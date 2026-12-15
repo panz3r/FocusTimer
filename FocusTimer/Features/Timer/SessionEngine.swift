@@ -43,7 +43,17 @@ final class SessionEngine: ObservableObject {
     @Published var sessionStartDuration: Int
     @Published var isRunning = false
     @Published var currentSchedule: Schedule {
-        didSet { ScheduleStore.shared.save(currentSchedule) }
+        didSet {
+            ScheduleStore.shared.save(currentSchedule)
+            // The settings pane edits the schedule's steps (labels,
+            // durations, the break's existence) — the live step display
+            // must follow. The editor is locked while running, so this
+            // is always the idle path; the index clamps for shape
+            // changes (e.g. the break's removal with the index at 1).
+            guard !isRunning else { return }
+            let index = min(currentStepIndex, max(currentSchedule.steps.count - 1, 0))
+            applyStep(currentSchedule.steps[index], at: index)
+        }
     }
     @Published var currentStep: Step
     @Published private(set) var currentStepIndex = 0

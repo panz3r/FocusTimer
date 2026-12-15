@@ -66,13 +66,13 @@ struct Schedule: Codable, Identifiable, Equatable {
             break
         }
 
-        // Long-break upgrade: after every Nth completed work step, the next
-        // break is served as the schedule's long break (legacy parity: the
-        // Nth work session is followed by the long break instead of a short
-        // one). Requires at least one completed work step — 0 % N == 0 must
-        // not upgrade before any work has happened.
+        // Long break: after every Nth completed work step, the next step
+        // is served as the long break — UPGRADE the short break when one
+        // follows, or INSERT it between focus blocks when the schedule
+        // has none (the step list is untouched: it's a served override).
+        // Requires at least one completed work step — 0 % N == 0 must
+        // not trigger before any work has happened.
         if finishedStep.kind == .work,
-           nextStep.kind == .break,
            let cadence = schedule.insertedLongBreakEvery, cadence > 0,
            completedWorkSteps > 0,
            completedWorkSteps % cadence == 0,

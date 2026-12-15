@@ -1,85 +1,162 @@
 import SwiftUI
 
 /// Social pane: provider selection (None / Supabase / Webhook), the
-/// per-provider connection fields, the local identity, and the friend list.
-/// The Social configuration state + bindings live here (they are only used
-/// by this pane).
+/// per-provider connection fields, the local identity, and the friend
+/// list. The Social configuration state + bindings live here (they are
+/// only used by this pane).
 struct SocialPane: View {
     @State private var socialConfig = SocialConfig.load()
+    @State private var selectedFriend: FriendRow.ID?
+
+    /// Id-stable editing rows for the friend list: ForEach-over-indices
+    /// + removals makes SwiftUI recycle row views and write stale text
+    /// back through the shifted bindings (removals resurrected). The
+    /// rows are the edit surface; the config's [String] derives from
+    /// them on every change.
+    private struct FriendRow: Identifiable, Equatable {
+        let id = UUID()
+        var name: String
+    }
+    @State private var friendRows: [FriendRow] = []
+
+    init() {
+        let config = SocialConfig.load()
+        _socialConfig = State(initialValue: config)
+        _friendRows = State(initialValue: config.usernames.map { FriendRow(name: $0) })
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(spacing: 0) {
-                SettingsRow("Provider") {
-                    Picker("", selection: socialProvider) {
-                        Text("None").tag(SocialConfig.Provider.none)
-                        Text("Supabase").tag(SocialConfig.Provider.supabase)
-                        Text("Webhook").tag(SocialConfig.Provider.webhook)
-                    }
-                    .labelsHidden()
-                    .frame(width: 100)
+        VStack(alignment: .leading, spacing: 20) {
+            SettingsCard(title: "Backend") {
+                SettingsMenuRow(symbol: "person.2",
+                                title: "Provider",
+                                selection: socialProvider) {
+                    Text("None").tag(SocialConfig.Provider.none)
+                    Text("Supabase").tag(SocialConfig.Provider.supabase)
+                    Text("Webhook").tag(SocialConfig.Provider.webhook)
                 }
                 if socialProvider.wrappedValue == .supabase {
-                    Divider()
-                    SettingsRow("Supabase URL") {
+                    SettingsRow(symbol: "link",
+                                title: "Supabase URL",
+                                caption: "Your project's URL") {
                         TextField("https://…supabase.co", text: supabaseURL)
-                            .textFieldStyle(.roundedBorder)
+                            .textFieldStyle(.plain)
+                            .multilineTextAlignment(.trailing)
                             .frame(width: 170)
                     }
-                    Divider()
-                    SettingsRow("Anon key") {
+                    SettingsRow(symbol: "key",
+                                title: "Anon key",
+                                caption: "The publishable key (not the secret one)") {
                         SecureField("sb_publishable_…", text: anonKey)
-                            .textFieldStyle(.roundedBorder)
+                            .textFieldStyle(.plain)
+                            .multilineTextAlignment(.trailing)
                             .frame(width: 170)
                     }
                 }
                 if socialProvider.wrappedValue == .webhook {
-                    Divider()
-                    SettingsRow("Webhook URL") {
+                    SettingsRow(symbol: "link",
+                                title: "Webhook URL",
+                                caption: "POSTs today's stats and the friend list") {
                         TextField("https://…", text: webhookURL)
-                            .textFieldStyle(.roundedBorder)
+                            .textFieldStyle(.plain)
+                            .multilineTextAlignment(.trailing)
                             .frame(width: 170)
                     }
                 }
                 if socialProvider.wrappedValue != .none {
-                    Divider()
-                    SettingsRow("Bearer token") {
+                    SettingsRow(symbol: "lock",
+                                title: "Bearer token",
+                                caption: "Optional — for endpoints that require auth") {
                         SecureField("optional", text: bearerToken)
-                            .textFieldStyle(.roundedBorder)
+                            .textFieldStyle(.plain)
+                            .multilineTextAlignment(.trailing)
                             .frame(width: 170)
                     }
-                    Divider()
-                    SettingsRow("Username") {
+                    SettingsRow(symbol: "at",
+                                title: "Username",
+                                caption: "Your identity on the backend") {
                         TextField("you", text: socialUsername)
-                            .textFieldStyle(.roundedBorder)
+                            .textFieldStyle(.plain)
+                            .multilineTextAlignment(.trailing)
                             .frame(width: 170)
                             .autocorrectionDisabled()
                     }
-                    Divider()
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Friends (one per line, max 25)")
-                            .font(.callout)
-                        TextEditor(text: friendsText)
-                            .font(.caption)
-                            .frame(height: 56)
-                            .scrollContentBackground(.hidden)
-                            .padding(4)
-                            .background(Color(NSColor.textBackgroundColor))
-                            .clipShape(RoundedRectangle(cornerRadius: 5))
-                            .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.white.opacity(0.1), lineWidth: 1))
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
                 }
             }
-            .settingsCard()
 
             if socialProvider.wrappedValue != .none {
-                Text("Friend list is stored locally — make sure these usernames exist on the selected backend.")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                // The Xcode "Custom Paths" list-editor, with the title
+                // OUTSIDE the card (the kit's section-header treatment).
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Friend list")
+                        .font(.headline)
+                    VStack(alignment: .leading, spacing: 0) {
+                        ScrollView {
+                            if friendRows.isEmpty {
+                                Text("No friends yet")
+                                    .font(.callout)
+                                    .foregroundStyle(.secondary)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 40)
+                            } else {
+                                VStack(spacing: 0) {
+                                    ForEach($friendRows) { $row in
+                                        TextField("friend", text: $row.name)
+                                            .textFieldStyle(.plain)
+                                            .padding(.horizontal, 16)
+                                            .padding(.vertical, 7)
+                                            .background(selectedFriend == row.id
+                                                        ? Color.accentColor.opacity(0.15)
+                                                        : Color.clear)
+                                            .contentShape(Rectangle())
+                                            .onTapGesture { selectedFriend = row.id }
+                                            .onChange(of: row.name) { _, newValue in
+                                                let cleaned = newValue.trimmingCharacters(in: .whitespaces).lowercased()
+                                                if cleaned != newValue { row.name = cleaned }
+                                            }
+                                    }
+                                }
+                            }
+                        }
+                        .frame(height: 150)
+                        Divider()
+                        HStack(spacing: 4) {
+                            Button {
+                                guard friendRows.count < 25 else { return }
+                                friendRows.append(FriendRow(name: ""))
+                                selectedFriend = friendRows.last?.id
+                                syncFriends()
+                            } label: {
+                                Image(systemName: "plus")
+                            }
+                            .disabled(friendRows.count >= 25)
+
+                            Button {
+                                guard let id = selectedFriend else { return }
+                                friendRows.removeAll { $0.id == id }
+                                selectedFriend = nil
+                                syncFriends()
+                            } label: {
+                                Image(systemName: "minus")
+                            }
+                            .disabled(selectedFriend == nil)
+
+                            Spacer()
+                            Text("\(socialConfig.usernames.count) of 25")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                    }
+                    .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .onChange(of: friendRows) { syncFriends() }
             }
         }
+        .frame(maxWidth: 760)
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Bindings
@@ -142,18 +219,11 @@ struct SocialPane: View {
         )
     }
 
-    private var friendsText: Binding<String> {
-        Binding(
-            get: { socialConfig.usernames.joined(separator: "\n") },
-            set: {
-                let names = $0
-                    .split(whereSeparator: \.isNewline)
-                    .map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
-                    .filter { !$0.isEmpty }
-                socialConfig.usernames = Array(names.prefix(25))
-                saveSocialConfig()
-            }
-        )
+    private func syncFriends() {
+        socialConfig.usernames = friendRows
+            .map { $0.name.trimmingCharacters(in: .whitespaces).lowercased() }
+            .filter { !$0.isEmpty }
+        saveSocialConfig()
     }
 
     private func saveSocialConfig() {
