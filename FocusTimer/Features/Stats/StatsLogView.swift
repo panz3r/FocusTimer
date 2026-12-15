@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Session Log tab: completed sessions grouped by day, newest first.
-struct StatsLogView: View {
+/// Session log card: completed sessions grouped by day, newest first.
+struct StatsLogCard: View {
     let range: Int
     @ObservedObject private var statsStore = StatsStore.shared
 
@@ -26,44 +26,45 @@ struct StatsLogView: View {
     }
 
     var body: some View {
-        let groups = logGroups
-        return Group {
-            if groups.isEmpty {
-                VStack(spacing: 8) {
-                    Image(systemName: "clock.badge.xmark")
-                        .font(.system(size: 32))
-                        .foregroundStyle(.tertiary)
-                    Text("No sessions in this range")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                    Text("Complete a work session to see your log.")
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.vertical, 48)
-            } else {
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: []) {
-                        ForEach(groups) { group in
-                            Text(group.dateLabel)
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                                .padding(.horizontal, 24)
-                                .padding(.top, 16)
-                                .padding(.bottom, 6)
+        StatsCard(title: "Session Log", icon: "list.bullet") {
+            logContent
+        }
+    }
 
-                            ForEach(group.entries) { entry in
-                                logRow(entry)
-                                if entry.id != group.entries.last?.id {
-                                    Divider().padding(.leading, 24)
-                                }
-                            }
+    @ViewBuilder
+    private var logContent: some View {
+        let groups = logGroups
+        if groups.isEmpty {
+            VStack(spacing: 8) {
+                Image(systemName: "clock.badge.xmark")
+                    .font(.system(size: 32))
+                    .foregroundStyle(.tertiary)
+                Text("No sessions in this range")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                Text("Complete a work session to see your log.")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 32)
+        } else {
+            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: []) {
+                ForEach(groups) { group in
+                    Text(group.dateLabel)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 12)
+                        .padding(.bottom, 6)
+
+                    ForEach(group.entries) { entry in
+                        logRow(entry)
+                        if entry.id != group.entries.last?.id {
+                            Divider()
                         }
                     }
-                    .padding(.bottom, 16)
                 }
-                .frame(maxHeight: 320)
+                .padding(.bottom, 4)
             }
         }
     }
@@ -97,7 +98,6 @@ struct StatsLogView: View {
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
         }
-        .padding(.horizontal, 24)
         .frame(height: 38)
     }
 

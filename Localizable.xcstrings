@@ -772,6 +772,16 @@
         }
       }
     },
+    "Activity" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Attività"
+          }
+        }
+      }
+    },
     "Active schedule" : {
       "localizations" : {
         "it" : {

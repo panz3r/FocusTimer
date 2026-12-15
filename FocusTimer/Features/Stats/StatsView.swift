@@ -7,6 +7,7 @@ import SwiftUI
 struct StatsView: View {
     @ObservedObject private var statsStore = StatsStore.shared
     @State private var period: Period = .fourWeeks
+    @State private var detailWidth: CGFloat = 0
 
     /// The stats window's view range. Raw value = day count.
     enum Period: Int, CaseIterable, Identifiable {
@@ -27,7 +28,6 @@ struct StatsView: View {
     }
 
     private var range: Int { period.days }
-    private var data: [StatsStore.DayStat] { StatsStore.shared.history(days: range) }
 
     var body: some View {
         NavigationSplitView {
@@ -46,15 +46,18 @@ struct StatsView: View {
             .navigationSplitViewColumnWidth(min: 220, ideal: 240, max: 280)
         } detail: {
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    StatsOverviewView(range: range)
-                    StatsFooterView(data: data, range: range)
-                    StatsPatternsView(range: range)
-                    StatsLogView(range: range)
+                VStack(alignment: .leading, spacing: 16) {
+                    StatsSummaryRow(range: range)
+                    statsModuleArea
+                    StatsLogCard(range: range)
                 }
                 .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                // One content column for every row: 640 in the 1+2
+                // regime, 980 when the cards go 3-up — centered.
+                .frame(maxWidth: detailWidth >= 950 ? 980 : 640)
+                .frame(maxWidth: .infinity)
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
         }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
@@ -66,6 +69,40 @@ struct StatsView: View {
                     Image(systemName: "square.and.arrow.up")
                 }
                 .help("Export…")
+            }
+        }
+    }
+
+    // MARK: - Activity + chart cards
+
+    /// Reflows with the detail width — the Weather behavior:
+    /// - wide: [Activity][Patterns][Overtime] in one row (the 3-column layout)
+    /// - medium: Activity width-matched over the paired charts ("1 + 2")
+    /// - narrow: everything stacked
+    @ViewBuilder
+    private var statsModuleArea: some View {
+        if detailWidth >= 950 {
+            HStack(alignment: .top, spacing: 16) {
+                StatsHeatmapCard(range: range)
+                StatsPatternsCard(range: range)
+                StatsOvertimeCard(range: range)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 16) {
+                StatsHeatmapCard(range: range)
+                if detailWidth >= 590 {
+                    // A regular Grid proposes the row height to both cells,
+                    // so the cards render at coherent heights.
+                    Grid(alignment: .top) {
+                        GridRow {
+                            StatsPatternsCard(range: range)
+                            StatsOvertimeCard(range: range)
+                        }
+                    }
+                } else {
+                    StatsPatternsCard(range: range)
+                    StatsOvertimeCard(range: range)
+                }
             }
         }
     }
@@ -85,41 +122,5 @@ enum StatsFormatting {
         if minutes < 60 { return "\(minutes)m" }
         let h = minutes / 60, m = minutes % 60
         return m == 0 ? "\(h)h" : "\(h)h \(m)m"
-    }
-}
-
-/// Bottom footer with aggregate stats (shown on the Overview and Patterns
-/// tabs).
-struct StatsFooterView: View {
-    let data: [StatsStore.DayStat]
-    let range: Int
-
-    var body: some View {
-        HStack(spacing: 24) {
-            footerStat("Avg / active day", avgPerActiveDay)
-            footerStat("Active days", "\(data.filter { $0.sessions > 0 }.count) of \(range)")
-            footerStat("Total focus", StatsFormatting.hours(data.reduce(0) { $0 + $1.focusMinutes }))
-            Spacer()
-            Button("Quit") { NSApplication.shared.terminate(nil) }
-                .buttonStyle(.plain)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 12)
-    }
-
-    private func footerStat(_ label: LocalizedStringKey, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(.caption.weight(.semibold))
-            Text(label).font(.caption2).foregroundStyle(.secondary)
-        }
-    }
-
-    private var avgPerActiveDay: String {
-        let active = data.filter { $0.sessions > 0 }
-        guard !active.isEmpty else { return "—" }
-        let avg = Double(active.reduce(0) { $0 + $1.sessions }) / Double(active.count)
-        return String(format: "%.1f", avg)
     }
 }

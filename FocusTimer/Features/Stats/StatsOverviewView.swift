@@ -1,16 +1,17 @@
 import SwiftUI
 import Charts
 
-/// Overview tab: summary cards, the 16-week activity heatmap, the metric
-/// picker (sessions vs focus time), and the daily bar chart.
-struct StatsOverviewView: View {
+/// The stats dashboard's hero card: the activity heatmap with a
+/// sessions/focus-time metric picker and an aggregates line
+/// (active days · average · best day).
+struct StatsHeatmapCard: View {
     let range: Int
     @ObservedObject private var statsStore = StatsStore.shared
     @State private var metric: Metric = .sessions
 
-    enum Metric: String, CaseIterable {
-        case sessions  = "Sessions"
-        case focusTime = "Focus Time"
+    enum Metric: CaseIterable {
+        case sessions
+        case focusTime
 
         var localizedName: LocalizedStringKey {
             switch self {
@@ -23,78 +24,87 @@ struct StatsOverviewView: View {
     private var data: [StatsStore.DayStat] { StatsStore.shared.history(days: range) }
 
     var body: some View {
-        VStack(spacing: 0) {
-            summaryRow
-            Divider()
-            VStack(spacing: 20) {
+        StatsCard(title: "Activity", icon: "square.grid.3x3.bottommiddle.filled", accessory: { metricPicker }) {
+            VStack(alignment: .leading, spacing: 12) {
                 heatmapSection
-                metricPicker
-                barChart
+                aggregateLine
             }
-            .padding(24)
+            .animation(.easeInOut(duration: 0.3), value: metric)
         }
+        // Width capping/centering is the shell's job (it reflows the card
+        // between the 3-column and 1+2 layouts).
     }
 
-    // MARK: - Summary
+    // MARK: - Aggregates line
 
-    private var summaryRow: some View {
-        HStack(spacing: 0) {
-            summaryCard(
-                value: "\(data.reduce(0) { $0 + $1.sessions })",
-                label: "sessions",
-                icon: "timer"
-            )
-            Divider().frame(height: 44)
-            summaryCard(
-                value: StatsFormatting.hours(data.reduce(0) { $0 + $1.focusMinutes }),
-                label: "Focus Time",
-                icon: "clock"
-            )
-            Divider().frame(height: 44)
-            summaryCard(
-                value: "\(StatsStore.shared.currentStreak)",
-                label: "day streak",
-                icon: "flame"
-            )
-            Divider().frame(height: 44)
-            summaryCard(
-                value: bestDay,
-                label: "best day",
-                icon: "star"
-            )
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
-    }
+    private var activeDays: Int { data.filter { $0.sessions > 0 }.count }
 
-    private func summaryCard(value: String, label: LocalizedStringKey, icon: String) -> some View {
-        VStack(spacing: 4) {
-            HStack(spacing: 4) {
-                Image(systemName: icon)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                Text(value)
-                    .font(.title3.weight(.semibold))
-                    .contentTransition(.numericText())
-            }
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
+    private var avgPerActiveDay: String {
+        guard activeDays > 0 else { return "—" }
+        return String(format: "%.1f", Double(data.reduce(0) { $0 + $1.sessions }) / Double(activeDays))
     }
 
     private var bestDay: String {
-        let best = data.max(by: { $0.sessions < $1.sessions })
-        guard let b = best, b.sessions > 0 else { return "—" }
-        return "\(b.sessions)"
+        data.max(by: { $0.sessions < $1.sessions })?.sessions.description ?? "—"
+    }
+
+    private var aggregateLine: some View {
+        HStack(spacing: 16) {
+            captionStat("Active days", "\(activeDays) of \(range)")
+            captionStat("Avg / active day", avgPerActiveDay)
+            captionStat("best day", bestDay)
+        }
+    }
+
+    private func captionStat(_ label: LocalizedStringKey, _ value: String) -> some View {
+        HStack(spacing: 4) {
+            Text(label)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .textCase(.uppercase)
+            Text(value)
+                .font(.caption2.weight(.semibold))
+                .contentTransition(.numericText())
+        }
+    }
+
+    // MARK: - Metric picker
+
+    private var metricPicker: some View {
+        HStack(spacing: 2) {
+            ForEach(Metric.allCases, id: \.self) { m in
+                Button { metric = m } label: {
+                    Text(m.localizedName)
+                        .font(.subheadline.weight(metric == m ? .semibold : .regular))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 5)
+                        .background(metric == m ? Color.accentColor.opacity(0.15) : Color.clear)
+                        .foregroundStyle(metric == m ? Color.accentColor : .secondary)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(3)
+        .background(Color(NSColor.controlBackgroundColor))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.2), lineWidth: 1))
+        .frame(width: 190)
     }
 
     // MARK: - Heatmap
 
     private let heatmapWeeks = 16
-    private let cellSize: CGFloat = 24
     private let cellGap: CGFloat = 3
+
+    @State private var heatmapWidth: CGFloat = 0
+
+    /// Adaptive cell size: the heatmap compresses gracefully when the card
+    /// shares a row (the 3-column layout) and tops out at 24pt when the
+    /// card is wide. 62 = day-label column + gaps.
+    private var cellSize: CGFloat {
+        min(24, max(12, (heatmapWidth - 62) / 16))
+    }
 
     private var heatmapData: [[StatsStore.DayStat?]] { buildHeatmap(weeks: heatmapWeeks) }
     private var heatmapLabels: [String?] { monthLabels(for: heatmapData) }
@@ -169,6 +179,10 @@ struct StatsOverviewView: View {
                     .foregroundStyle(.tertiary)
             }
         }
+        // Fill the card's width so the cells can be sized from the
+        // measured width (they exact-fit it).
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { heatmapWidth = $0 }
     }
 
     private func buildHeatmap(weeks n: Int) -> [[StatsStore.DayStat?]] {
@@ -233,22 +247,44 @@ struct StatsOverviewView: View {
 
     private func cellColor(for stat: StatsStore.DayStat?) -> Color {
         guard let stat = stat else { return .clear }
-        switch stat.sessions {
-        case 0:      return Color.secondary.opacity(0.1)
-        case 1:      return Color.red.opacity(0.3)
-        case 2...3:  return Color.red.opacity(0.55)
-        case 4...5:  return Color.red.opacity(0.75)
-        default:     return Color.red
+        switch metric {
+        case .sessions:
+            switch stat.sessions {
+            case 0:      return Color.secondary.opacity(0.1)
+            case 1:      return Color.red.opacity(0.3)
+            case 2...3:  return Color.red.opacity(0.55)
+            case 4...5:  return Color.red.opacity(0.75)
+            default:     return Color.red
+            }
+        case .focusTime:
+            switch stat.focusMinutes {
+            case 0:       return Color.secondary.opacity(0.1)
+            case 1..<25:  return Color.blue.opacity(0.3)
+            case 25..<50: return Color.blue.opacity(0.55)
+            case 50..<90: return Color.blue.opacity(0.75)
+            default:      return Color.blue
+            }
         }
     }
 
     private func legendColor(_ level: Int) -> Color {
-        switch level {
-        case 0:  return Color.secondary.opacity(0.1)
-        case 1:  return Color.red.opacity(0.3)
-        case 3:  return Color.red.opacity(0.55)
-        case 5:  return Color.red.opacity(0.75)
-        default: return Color.red
+        switch metric {
+        case .sessions:
+            switch level {
+            case 0:  return Color.secondary.opacity(0.1)
+            case 1:  return Color.red.opacity(0.3)
+            case 3:  return Color.red.opacity(0.55)
+            case 5:  return Color.red.opacity(0.75)
+            default: return Color.red
+            }
+        case .focusTime:
+            switch level {
+            case 0:  return Color.secondary.opacity(0.1)
+            case 1:  return Color.blue.opacity(0.3)
+            case 3:  return Color.blue.opacity(0.55)
+            case 5:  return Color.blue.opacity(0.75)
+            default: return Color.blue
+            }
         }
     }
 
@@ -257,95 +293,44 @@ struct StatsOverviewView: View {
         let fmt = DateFormatter()
         fmt.dateFormat = "EEEE, MMM d"
         let ds = fmt.string(from: stat.date)
-        switch stat.sessions {
-        case 0:  return "\(ds) · no sessions"
-        case 1:  return "\(ds) · 1 session"
-        default: return "\(ds) · \(stat.sessions) sessions"
+        switch metric {
+        case .sessions:
+            switch stat.sessions {
+            case 0:  return "\(ds) · no sessions"
+            case 1:  return "\(ds) · 1 session"
+            default: return "\(ds) · \(stat.sessions) sessions"
+            }
+        case .focusTime:
+            return "\(ds) · \(StatsFormatting.hours(stat.focusMinutes)) focus"
         }
     }
+}
 
-    // MARK: - Metric picker
+/// The glanceable trio — sessions, focus time, streak — as Weather-style
+/// stat cards in an adaptive grid (pairs on narrow windows).
+struct StatsSummaryRow: View {
+    let range: Int
+    @ObservedObject private var statsStore = StatsStore.shared
 
-    private var metricPicker: some View {
-        HStack(spacing: 2) {
-            ForEach(Metric.allCases, id: \.self) { m in
-                Button { metric = m } label: {
-                    Text(m.localizedName)
-                        .font(.subheadline.weight(metric == m ? .semibold : .regular))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 5)
-                        .background(metric == m ? Color.accentColor.opacity(0.15) : Color.clear)
-                        .foregroundStyle(metric == m ? Color.accentColor : .secondary)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                }
-                .buttonStyle(.plain)
+    private var data: [StatsStore.DayStat] { StatsStore.shared.history(days: range) }
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
+            StatsCard(title: "sessions", icon: "timer") {
+                statValue("\(data.reduce(0) { $0 + $1.sessions })")
+            }
+            StatsCard(title: "Focus Time", icon: "clock") {
+                statValue(StatsFormatting.hours(data.reduce(0) { $0 + $1.focusMinutes }))
+            }
+            StatsCard(title: "day streak", icon: "flame") {
+                statValue("\(StatsStore.shared.currentStreak)")
             }
         }
-        .padding(3)
-        .background(Color(NSColor.controlBackgroundColor))
-        .clipShape(RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.2), lineWidth: 1))
     }
 
-    // MARK: - Chart
-
-    private var barChart: some View {
-        Chart(data, id: \.date) { day in
-            BarMark(
-                x: .value("Date", day.date, unit: .day),
-                y: .value(metric.rawValue, metricValue(day))
-            )
-            .foregroundStyle(barColor(day))
-            .cornerRadius(3)
-        }
-        .chartXAxis {
-            AxisMarks(values: .stride(by: .day, count: range == 7 ? 1 : range == 14 ? 2 : 7)) { val in
-                if let d = val.as(Date.self) {
-                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Color.secondary.opacity(0.2))
-                    AxisValueLabel {
-                        Text(axisLabel(d))
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
-        }
-        .chartYAxis {
-            AxisMarks(position: .leading) { val in
-                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Color.secondary.opacity(0.2))
-                AxisValueLabel {
-                    if let v = val.as(Int.self) {
-                        Text(metric == .sessions ? "\(v)" : "\(v)m")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
-        }
-        .chartYScale(domain: 0...(maxValue + 1))
-        .frame(height: 180)
-        .animation(.easeInOut(duration: 0.3), value: metric)
-        .animation(.easeInOut(duration: 0.3), value: range)
-    }
-
-    private func metricValue(_ day: StatsStore.DayStat) -> Int {
-        metric == .sessions ? day.sessions : day.focusMinutes
-    }
-
-    private func barColor(_ day: StatsStore.DayStat) -> Color {
-        let base: Color = metric == .sessions ? .red : .blue
-        return day.isToday ? base : base.opacity(0.55)
-    }
-
-    private var maxValue: Int {
-        data.map { metricValue($0) }.max() ?? 1
-    }
-
-    private func axisLabel(_ date: Date) -> String {
-        let cal = Calendar.current
-        if cal.isDateInToday(date) { return "Today" }
-        let fmt = DateFormatter()
-        fmt.dateFormat = range == 7 ? "EEE" : "MMM d"
-        return fmt.string(from: date)
+    private func statValue(_ value: String) -> some View {
+        Text(value)
+            .font(.title2.weight(.semibold))
+            .contentTransition(.numericText())
     }
 }
