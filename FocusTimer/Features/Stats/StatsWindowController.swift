@@ -22,6 +22,7 @@ final class StatsWindowController {
         )
         w.title = "Stats"
         w.isReleasedWhenClosed = false
+        w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         w.contentView = NSHostingView(rootView: StatsView())
         w.center()
         w.makeKeyAndOrderFront(nil)

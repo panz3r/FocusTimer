@@ -55,6 +55,10 @@ final class ModernSettingsWindowController: NSObject, NSWindowDelegate {
         }
         win.isReleasedWhenClosed = false
         win.delegate = self
+        // Utility window: join all Spaces so it opens in the one the user
+        // is in — not where the app last showed it (the window lives for
+        // the app's lifetime, so its old Space would stick otherwise).
+        win.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         window = win
 
         NSApp.activate(ignoringOtherApps: true)
