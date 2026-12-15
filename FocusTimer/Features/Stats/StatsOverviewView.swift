@@ -1,107 +1,26 @@
 import SwiftUI
-import Charts
 
-/// The stats dashboard's hero card: the activity heatmap with a
-/// sessions/focus-time metric picker and an aggregates line
-/// (active days · average · best day).
-struct StatsHeatmapCard: View {
+/// Which daily quantity a heatmap colors by.
+enum StatsHeatmapMetric {
+    case sessions
+    case focusTime
+}
+
+/// The adaptive 16-week heatmap: cells exact-fit the measured width
+/// (clamped 12–24pt), colored by the card's metric.
+struct StatsHeatmap: View {
     let range: Int
+    let metric: StatsHeatmapMetric
     @ObservedObject private var statsStore = StatsStore.shared
-    @State private var metric: Metric = .sessions
-
-    enum Metric: CaseIterable {
-        case sessions
-        case focusTime
-
-        var localizedName: LocalizedStringKey {
-            switch self {
-            case .sessions:  return "Sessions"
-            case .focusTime: return "Focus Time"
-            }
-        }
-    }
-
-    private var data: [StatsStore.DayStat] { StatsStore.shared.history(days: range) }
-
-    var body: some View {
-        StatsCard(title: "Activity", icon: "square.grid.3x3.bottommiddle.filled", accessory: { metricPicker }) {
-            VStack(alignment: .leading, spacing: 12) {
-                heatmapSection
-                aggregateLine
-            }
-            .animation(.easeInOut(duration: 0.3), value: metric)
-        }
-        // Width capping/centering is the shell's job (it reflows the card
-        // between the 3-column and 1+2 layouts).
-    }
-
-    // MARK: - Aggregates line
-
-    private var activeDays: Int { data.filter { $0.sessions > 0 }.count }
-
-    private var avgPerActiveDay: String {
-        guard activeDays > 0 else { return "—" }
-        return String(format: "%.1f", Double(data.reduce(0) { $0 + $1.sessions }) / Double(activeDays))
-    }
-
-    private var bestDay: String {
-        data.max(by: { $0.sessions < $1.sessions })?.sessions.description ?? "—"
-    }
-
-    private var aggregateLine: some View {
-        HStack(spacing: 16) {
-            captionStat("Active days", "\(activeDays) of \(range)")
-            captionStat("Avg / active day", avgPerActiveDay)
-            captionStat("best day", bestDay)
-        }
-    }
-
-    private func captionStat(_ label: LocalizedStringKey, _ value: String) -> some View {
-        HStack(spacing: 4) {
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .textCase(.uppercase)
-            Text(value)
-                .font(.caption2.weight(.semibold))
-                .contentTransition(.numericText())
-        }
-    }
-
-    // MARK: - Metric picker
-
-    private var metricPicker: some View {
-        HStack(spacing: 2) {
-            ForEach(Metric.allCases, id: \.self) { m in
-                Button { metric = m } label: {
-                    Text(m.localizedName)
-                        .font(.subheadline.weight(metric == m ? .semibold : .regular))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 5)
-                        .background(metric == m ? Color.accentColor.opacity(0.15) : Color.clear)
-                        .foregroundStyle(metric == m ? Color.accentColor : .secondary)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(3)
-        .background(Color(NSColor.controlBackgroundColor))
-        .clipShape(RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.2), lineWidth: 1))
-        .frame(width: 190)
-    }
-
-    // MARK: - Heatmap
 
     private let heatmapWeeks = 16
     private let cellGap: CGFloat = 3
 
     @State private var heatmapWidth: CGFloat = 0
 
-    /// Adaptive cell size: the heatmap compresses gracefully when the card
-    /// shares a row (the 3-column layout) and tops out at 24pt when the
-    /// card is wide. 62 = day-label column + gaps.
+    /// Adaptive cell size: the heatmap compresses gracefully in narrow
+    /// cards and tops out at 24pt in wide ones. 62 = day-label column
+    /// + gaps.
     private var cellSize: CGFloat {
         min(24, max(12, (heatmapWidth - 62) / 16))
     }
@@ -118,7 +37,7 @@ struct StatsHeatmapCard: View {
         return symbols
     }
 
-    private var heatmapSection: some View {
+    var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             // Month labels row
             HStack(alignment: .top, spacing: cellGap) {
@@ -306,8 +225,80 @@ struct StatsHeatmapCard: View {
     }
 }
 
+/// The caption row shared by the two heatmap cards.
+private func statsCaption(_ label: LocalizedStringKey, _ value: String) -> some View {
+    HStack(spacing: 4) {
+        Text(label)
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .textCase(.uppercase)
+        Text(value)
+            .font(.caption2.weight(.semibold))
+            .contentTransition(.numericText())
+    }
+}
+
+/// "Activity": the sessions heatmap + the period's aggregates.
+struct StatsActivityCard: View {
+    let range: Int
+    @ObservedObject private var statsStore = StatsStore.shared
+
+    private var data: [StatsStore.DayStat] { StatsStore.shared.history(days: range) }
+
+    var body: some View {
+        StatsCard(title: "Activity", icon: "square.grid.3x3.bottommiddle.filled") {
+            VStack(alignment: .leading, spacing: 12) {
+                StatsHeatmap(range: range, metric: .sessions)
+                HStack(spacing: 16) {
+                    statsCaption("Active days", "\(activeDays) of \(range)")
+                    statsCaption("Avg / active day", avgPerActiveDay)
+                    statsCaption("best day", bestDay)
+                }
+            }
+        }
+    }
+
+    private var activeDays: Int { data.filter { $0.sessions > 0 }.count }
+
+    private var avgPerActiveDay: String {
+        guard activeDays > 0 else { return "—" }
+        return String(format: "%.1f", Double(data.reduce(0) { $0 + $1.sessions }) / Double(activeDays))
+    }
+
+    private var bestDay: String {
+        data.max(by: { $0.sessions < $1.sessions })?.sessions.description ?? "—"
+    }
+}
+
+/// "Focus Time": the focus-minutes heatmap + its aggregates.
+struct StatsFocusTimeCard: View {
+    let range: Int
+    @ObservedObject private var statsStore = StatsStore.shared
+
+    private var data: [StatsStore.DayStat] { StatsStore.shared.history(days: range) }
+
+    var body: some View {
+        StatsCard(title: "Focus Time", icon: "clock") {
+            VStack(alignment: .leading, spacing: 12) {
+                StatsHeatmap(range: range, metric: .focusTime)
+                HStack(spacing: 16) {
+                    statsCaption("Total focus", StatsFormatting.hours(totalFocusMinutes))
+                    statsCaption("best day", bestDayFocus)
+                }
+            }
+        }
+    }
+
+    private var totalFocusMinutes: Int { data.reduce(0) { $0 + $1.focusMinutes } }
+
+    private var bestDayFocus: String {
+        guard let best = data.max(by: { $0.focusMinutes < $1.focusMinutes }), best.focusMinutes > 0 else { return "—" }
+        return StatsFormatting.hours(best.focusMinutes)
+    }
+}
+
 /// The glanceable trio — sessions, focus time, streak — as Weather-style
-/// stat cards in an adaptive grid (pairs on narrow windows).
+/// stat cards in a fixed 3-column row (the cards grow with the window).
 struct StatsSummaryRow: View {
     let range: Int
     @ObservedObject private var statsStore = StatsStore.shared

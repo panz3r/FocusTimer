@@ -1,13 +1,12 @@
 import SwiftUI
 
 /// Stats window shell: a period sidebar (Weather-style — each row is the
-/// period plus its snapshot) and a scrollable detail area holding the
-/// former tab panes stacked as sections. The toolbar is bridged into the
-/// AppKit titlebar (the Settings recipe): sidebar toggle + export only.
+/// period plus its snapshot) and a scrollable detail of paired cards.
+/// The toolbar is bridged into the AppKit titlebar (the Settings recipe):
+/// sidebar toggle + export only.
 struct StatsView: View {
     @ObservedObject private var statsStore = StatsStore.shared
     @State private var period: Period = .fourWeeks
-    @State private var detailWidth: CGFloat = 0
 
     /// The stats window's view range. Raw value = day count.
     enum Period: Int, CaseIterable, Identifiable {
@@ -33,11 +32,20 @@ struct StatsView: View {
         NavigationSplitView {
             List(selection: $period) {
                 ForEach(Period.allCases) { period in
+                    let data = StatsStore.shared.history(days: period.days)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(period.localizedName)
-                        Text(snapshot(period))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        HStack(spacing: 4) {
+                            Text("\(data.reduce(0) { $0 + $1.sessions })")
+                                .font(.caption.weight(.semibold))
+                            Text("sessions")
+                            Spacer(minLength: 12)
+                            Text(StatsFormatting.hours(data.reduce(0) { $0 + $1.focusMinutes }))
+                                .font(.caption.weight(.semibold))
+                            Text("Focus Time").textCase(.lowercase)
+                        }
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     }
                     .tag(period)
                 }
@@ -48,16 +56,26 @@ struct StatsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     StatsSummaryRow(range: range)
-                    statsModuleArea
+                    // Two rows of paired cards; a regular Grid proposes the
+                    // row height to both cells, so pairs render at
+                    // coherent heights.
+                    Grid(horizontalSpacing: 16, verticalSpacing: 16) {
+                        GridRow {
+                            StatsActivityCard(range: range)
+                            StatsFocusTimeCard(range: range)
+                        }
+                        GridRow {
+                            StatsPatternsCard(range: range)
+                            StatsOvertimeCard(range: range)
+                        }
+                    }
                     StatsLogCard(range: range)
                 }
                 .padding(16)
-                // One content column for every row: 640 in the 1+2
-                // regime, 980 when the cards go 3-up — centered.
-                .frame(maxWidth: detailWidth >= 950 ? 980 : 640)
+                // One content column at every width — centered.
+                .frame(maxWidth: 980)
                 .frame(maxWidth: .infinity)
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
         }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
@@ -71,48 +89,6 @@ struct StatsView: View {
                 .help("Export…")
             }
         }
-    }
-
-    // MARK: - Activity + chart cards
-
-    /// Reflows with the detail width — the Weather behavior:
-    /// - wide: [Activity][Patterns][Overtime] in one row (the 3-column layout)
-    /// - medium: Activity width-matched over the paired charts ("1 + 2")
-    /// - narrow: everything stacked
-    @ViewBuilder
-    private var statsModuleArea: some View {
-        if detailWidth >= 950 {
-            HStack(alignment: .top, spacing: 16) {
-                StatsHeatmapCard(range: range)
-                StatsPatternsCard(range: range)
-                StatsOvertimeCard(range: range)
-            }
-        } else {
-            VStack(alignment: .leading, spacing: 16) {
-                StatsHeatmapCard(range: range)
-                if detailWidth >= 590 {
-                    // A regular Grid proposes the row height to both cells,
-                    // so the cards render at coherent heights.
-                    Grid(alignment: .top) {
-                        GridRow {
-                            StatsPatternsCard(range: range)
-                            StatsOvertimeCard(range: range)
-                        }
-                    }
-                } else {
-                    StatsPatternsCard(range: range)
-                    StatsOvertimeCard(range: range)
-                }
-            }
-        }
-    }
-
-    /// Sidebar row snapshot for a period: "62 · 26h 40m".
-    private func snapshot(_ period: Period) -> String {
-        let data = StatsStore.shared.history(days: period.days)
-        let sessions = data.reduce(0) { $0 + $1.sessions }
-        let focus = data.reduce(0) { $0 + $1.focusMinutes }
-        return "\(sessions) · \(StatsFormatting.hours(focus))"
     }
 }
 

@@ -39,6 +39,8 @@ struct StatsCard<Accessory: View, Content: View>: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        // Liquid Glass, not a material — the cards stay light and pick up
+        // what's behind them.
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 12))
     }
 }
