@@ -2941,6 +2941,16 @@
         }
       }
     },
+    "Stats…" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Statistiche…"
+          }
+        }
+      }
+    },
     "Step outside if you can — even for 60 seconds." : {
       "extractionState" : "manual",
       "localizations" : {

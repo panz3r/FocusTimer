@@ -1,9 +1,10 @@
+import AppKit
 import SwiftUI
-import Charts
 
-/// Stats window shell: header (export menu + range picker), tab bar, and
-/// the three tab panes (each in its own file). `range` is shared by the
-/// Overview and Patterns panes.
+/// Stats window shell: a bridged titlebar toolbar (segmented tabs centered,
+/// range picker + export menu trailing — macOS 26 gives toolbar items the
+/// glass look) and the three tab panes (each in its own file). `range` is
+/// shared by the Overview and Patterns panes.
 struct StatsView: View {
     @ObservedObject private var statsStore = StatsStore.shared
     @State private var tab: Tab = .overview
@@ -27,10 +28,6 @@ struct StatsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
-            Divider()
-            tabBar
-            Divider()
             if tab == .overview {
                 StatsOverviewView(range: range)
                     .overlay(alignment: .bottom) { Divider() }
@@ -42,49 +39,32 @@ struct StatsView: View {
             }
         }
         .frame(width: 500)
-    }
-
-    // MARK: - Header
-
-    private var header: some View {
-        HStack {
-            Text("Stats History")
-                .font(.title2.weight(.semibold))
-            Spacer()
-            Menu {
-                Button("JSON backup…") { SessionExport.runExportDialog(.jsonBackup) }
-                Button("CSV…") { SessionExport.runExportDialog(.csv) }
-                Button("Markdown summary…") { SessionExport.runExportDialog(.markdown) }
-            } label: {
-                Image(systemName: "square.and.arrow.up")
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Picker("", selection: $tab) {
+                    ForEach(Tab.allCases, id: \.self) { Text($0.localizedName).tag($0) }
+                }
+                .pickerStyle(.segmented)
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .frame(width: 22)
-            .help("Export…")
+            ToolbarItemGroup(placement: .primaryAction) {
+                Menu {
+                    Button("JSON backup…") { SessionExport.runExportDialog(.jsonBackup) }
+                    Button("CSV…") { SessionExport.runExportDialog(.csv) }
+                    Button("Markdown summary…") { SessionExport.runExportDialog(.markdown) }
+                } label: {
+                    Image(systemName: "square.and.arrow.up")
+                }
+                .help("Export…")
 
-            Picker("", selection: $range) {
-                Text("1 week").tag(7)
-                Text("2 weeks").tag(14)
-                Text("4 weeks").tag(28)
+                Picker("", selection: $range) {
+                    Text("1 week").tag(7)
+                    Text("2 weeks").tag(14)
+                    Text("4 weeks").tag(28)
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
             }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            .frame(width: 100)
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 16)
-    }
-
-    // MARK: - Tab bar
-
-    private var tabBar: some View {
-        Picker("", selection: $tab) {
-            ForEach(Tab.allCases, id: \.self) { Text($0.localizedName).tag($0) }
-        }
-        .pickerStyle(.segmented)
-        .padding(.horizontal, 24)
-        .padding(.vertical, 10)
     }
 }
 

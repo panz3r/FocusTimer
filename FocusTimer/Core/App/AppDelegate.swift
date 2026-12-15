@@ -289,6 +289,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
 
         menu.addItem(.separator())
 
+        let statsItem = NSMenuItem(title: String(localized: "Stats…"), action: #selector(menuStats), keyEquivalent: "")
+        statsItem.target = self
+        menu.addItem(statsItem)
+
         let settingsItem = NSMenuItem(title: String(localized: "Settings…"), action: #selector(menuSettings), keyEquivalent: "")
         settingsItem.target = self
         menu.addItem(settingsItem)
@@ -310,5 +314,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
     @objc private func menuToggle()   { engine.toggleTimer() }
     @objc private func menuSkip()     { engine.skip() }
     @objc private func menuReset()    { engine.reset() }
+    @objc private func menuStats()    { StatsWindowController.shared.open() }
     @objc private func menuSettings() { ModernSettingsWindowController.shared.open(engine: engine, settings: settings) }
 }

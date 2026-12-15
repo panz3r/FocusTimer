@@ -23,7 +23,12 @@ final class StatsWindowController {
         w.title = "Stats"
         w.isReleasedWhenClosed = false
         w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        w.contentView = NSHostingView(rootView: StatsView())
+        let host = NSHostingView(rootView: StatsView())
+        // The SwiftUI toolbar bridges into the AppKit titlebar (the
+        // Settings window's recipe): glass toolbar items, no custom header.
+        host.sceneBridgingOptions = [.toolbars]
+        w.contentView = host
+        w.setContentSize(host.fittingSize)
         w.center()
         w.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
