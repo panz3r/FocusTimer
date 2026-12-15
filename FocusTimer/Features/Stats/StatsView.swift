@@ -1,51 +1,62 @@
-import AppKit
 import SwiftUI
 
-/// Stats window shell: a bridged titlebar toolbar (segmented tabs centered,
-/// range picker + export menu trailing — macOS 26 gives toolbar items the
-/// glass look) and the three tab panes (each in its own file). `range` is
-/// shared by the Overview and Patterns panes.
+/// Stats window shell: a period sidebar (Weather-style — each row is the
+/// period plus its snapshot) and a scrollable detail area holding the
+/// former tab panes stacked as sections. The toolbar is bridged into the
+/// AppKit titlebar (the Settings recipe): sidebar toggle + export only.
 struct StatsView: View {
     @ObservedObject private var statsStore = StatsStore.shared
-    @State private var tab: Tab = .overview
-    @State private var range: Int = 28
+    @State private var period: Period = .fourWeeks
 
-    enum Tab: String, CaseIterable {
-        case overview  = "Overview"
-        case patterns  = "Patterns"
-        case log       = "Session Log"
+    /// The stats window's view range. Raw value = day count.
+    enum Period: Int, CaseIterable, Identifiable {
+        case oneWeek = 7
+        case twoWeeks = 14
+        case fourWeeks = 28
+
+        var id: Int { rawValue }
+        var days: Int { rawValue }
 
         var localizedName: LocalizedStringKey {
             switch self {
-            case .overview: return "Overview"
-            case .patterns: return "Patterns"
-            case .log:      return "Session Log"
+            case .oneWeek:   return "1 week"
+            case .twoWeeks:  return "2 weeks"
+            case .fourWeeks: return "4 weeks"
             }
         }
     }
 
+    private var range: Int { period.days }
     private var data: [StatsStore.DayStat] { StatsStore.shared.history(days: range) }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if tab == .overview {
-                StatsOverviewView(range: range)
-                    .overlay(alignment: .bottom) { Divider() }
-                StatsFooterView(data: data, range: range)
-            } else if tab == .patterns {
-                StatsPatternsView(range: range)
-            } else {
-                StatsLogView(range: range)
+        NavigationSplitView {
+            List(selection: $period) {
+                ForEach(Period.allCases) { period in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(period.localizedName)
+                        Text(snapshot(period))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .tag(period)
+                }
+            }
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 220, ideal: 240, max: 280)
+        } detail: {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    StatsOverviewView(range: range)
+                    StatsFooterView(data: data, range: range)
+                    StatsPatternsView(range: range)
+                    StatsLogView(range: range)
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .frame(width: 500)
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                Picker("", selection: $tab) {
-                    ForEach(Tab.allCases, id: \.self) { Text($0.localizedName).tag($0) }
-                }
-                .pickerStyle(.segmented)
-            }
             ToolbarItemGroup(placement: .primaryAction) {
                 Menu {
                     Button("JSON backup…") { SessionExport.runExportDialog(.jsonBackup) }
@@ -55,16 +66,16 @@ struct StatsView: View {
                     Image(systemName: "square.and.arrow.up")
                 }
                 .help("Export…")
-
-                Picker("", selection: $range) {
-                    Text("1 week").tag(7)
-                    Text("2 weeks").tag(14)
-                    Text("4 weeks").tag(28)
-                }
-                .pickerStyle(.menu)
-                .labelsHidden()
             }
         }
+    }
+
+    /// Sidebar row snapshot for a period: "62 · 26h 40m".
+    private func snapshot(_ period: Period) -> String {
+        let data = StatsStore.shared.history(days: period.days)
+        let sessions = data.reduce(0) { $0 + $1.sessions }
+        let focus = data.reduce(0) { $0 + $1.focusMinutes }
+        return "\(sessions) · \(StatsFormatting.hours(focus))"
     }
 }
 

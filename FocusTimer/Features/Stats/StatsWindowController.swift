@@ -14,22 +14,27 @@ final class StatsWindowController {
             NSApp.activate(ignoringOtherApps: true)
             return
         }
-        let w = NSWindow(
-            contentRect: .zero,
-            styleMask: [.titled, .closable],
-            backing: .buffered,
-            defer: false
-        )
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 640),
+                         styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                         backing: .buffered,
+                         defer: false)
         w.title = "Stats"
+        w.titlebarAppearsTransparent = true
+        w.minSize = NSSize(width: 620, height: 520)
         w.isReleasedWhenClosed = false
         w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         let host = NSHostingView(rootView: StatsView())
         // The SwiftUI toolbar bridges into the AppKit titlebar (the
-        // Settings window's recipe): glass toolbar items, no custom header.
+        // Settings window's recipe): glass items, no custom header.
         host.sceneBridgingOptions = [.toolbars]
         w.contentView = host
-        w.setContentSize(host.fittingSize)
-        w.center()
+        // Autosave first (restores the user's frame when one is saved),
+        // then first-launch-only centering — after the hookup, so the
+        // centered frame is itself what gets saved.
+        w.setFrameAutosaveName("StatsWindow")
+        if UserDefaults.standard.object(forKey: "NSWindow Frame StatsWindow") == nil {
+            w.center()
+        }
         w.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         window = w
