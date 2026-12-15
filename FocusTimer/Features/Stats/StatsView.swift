@@ -72,8 +72,10 @@ struct StatsView: View {
                     StatsLogCard(range: range)
                 }
                 .padding(16)
-                // One content column at every width — centered.
-                .frame(maxWidth: 980)
+                // One content column at every width — centered. 640 keeps
+                // the compact period-scoped heatmaps from swimming in a
+                // card twice their width.
+                .frame(maxWidth: 640)
                 .frame(maxWidth: .infinity)
             }
         }

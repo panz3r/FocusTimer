@@ -13,20 +13,31 @@ struct StatsHeatmap: View {
     let metric: StatsHeatmapMetric
     @ObservedObject private var statsStore = StatsStore.shared
 
-    private let heatmapWeeks = 16
     private let cellGap: CGFloat = 3
 
     @State private var heatmapWidth: CGFloat = 0
 
     /// Adaptive cell size: the heatmap compresses gracefully in narrow
-    /// cards and tops out at 24pt in wide ones. 62 = day-label column
-    /// + gaps.
+    /// cards and tops out at 24pt in wide ones. 14 = day-label column.
     private var cellSize: CGFloat {
-        min(24, max(12, (heatmapWidth - 62) / 16))
+        let cols = CGFloat(max(heatmapData.count, 1))
+        return min(24, max(12, (heatmapWidth - 14) / cols - cellGap))
     }
 
-    private var heatmapData: [[StatsStore.DayStat?]] { buildHeatmap(weeks: heatmapWeeks) }
+    private var heatmapData: [[StatsStore.DayStat?]] { buildHeatmap(days: range) }
     private var heatmapLabels: [String?] { monthLabels(for: heatmapData) }
+
+    /// Cached — DateFormatter creation is expensive and these run per cell.
+    private static let dayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "EEEE, MMM d"
+        return f
+    }()
+    private static let monthFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "MMM"
+        return f
+    }()
 
     /// Locale-aware day-of-week initials, Monday-first (matches the grid
     /// column order). Follows the system language (English renders
@@ -41,7 +52,7 @@ struct StatsHeatmap: View {
         VStack(alignment: .leading, spacing: 6) {
             // Month labels row
             HStack(alignment: .top, spacing: cellGap) {
-                Color.clear.frame(width: 18)
+                Color.clear.frame(width: 14)
                 ForEach(0..<heatmapData.count, id: \.self) { w in
                     Color.clear
                         .frame(width: cellSize, height: 12)
@@ -104,36 +115,42 @@ struct StatsHeatmap: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { heatmapWidth = $0 }
     }
 
-    private func buildHeatmap(weeks n: Int) -> [[StatsStore.DayStat?]] {
+    /// Builds Monday-aligned week columns covering the last `days` days —
+    /// the same filter the other cards use (never more than a month back
+    /// for now). Days outside the range render empty (partial first week).
+    private func buildHeatmap(days n: Int) -> [[StatsStore.DayStat?]] {
         let cal = Calendar.current
         let today = cal.startOfDay(for: Date())
-        let weekday = cal.component(.weekday, from: today)
+        guard let start = cal.date(byAdding: .day, value: -(n - 1), to: today) else { return [] }
+        let startDay = cal.startOfDay(for: start)
+        let weekday = cal.component(.weekday, from: startDay)
         let daysFromMonday = weekday == 1 ? 6 : weekday - 2
-        guard let thisMonday = cal.date(byAdding: .day, value: -daysFromMonday, to: today),
-              let startDate  = cal.date(byAdding: .weekOfYear, value: -(n - 1), to: thisMonday)
-        else { return [] }
+        guard let gridStart = cal.date(byAdding: .day, value: -daysFromMonday, to: startDay) else { return [] }
 
-        let allDays = StatsStore.shared.history(days: n * 7 + 7)
+        let allDays = StatsStore.shared.history(days: n + 7)
         var lookup: [String: StatsStore.DayStat] = [:]
         for day in allDays { lookup[DateFormatter.yyyyMMdd.string(from: day.date)] = day }
 
-        var result: [[StatsStore.DayStat?]] = []
-        for w in 0..<n {
+        var columns: [[StatsStore.DayStat?]] = []
+        var weekStart = gridStart
+        while weekStart <= today {
             var week: [StatsStore.DayStat?] = []
             for d in 0..<7 {
-                guard let date = cal.date(byAdding: .day, value: w * 7 + d, to: startDate) else {
+                guard let date = cal.date(byAdding: .day, value: d, to: weekStart) else {
                     week.append(nil); continue
                 }
-                if date > today {
+                if date < startDay || date > today {
                     week.append(nil)
                 } else {
                     let key = DateFormatter.yyyyMMdd.string(from: date)
                     week.append(lookup[key] ?? StatsStore.DayStat(date: date, sessions: 0, focusMinutes: 0, overtimeMinutes: 0))
                 }
             }
-            result.append(week)
+            columns.append(week)
+            guard let next = cal.date(byAdding: .weekOfYear, value: 1, to: weekStart) else { break }
+            weekStart = next
         }
-        return result
+        return columns
     }
 
     private func monthLabels(for weeks: [[StatsStore.DayStat?]]) -> [String?] {
@@ -141,15 +158,13 @@ struct StatsHeatmap: View {
         var prevMonth = -1
         var lastLabelIdx = -4
         let cal = Calendar.current
-        let fmt = DateFormatter()
-        fmt.dateFormat = "MMM"
         for (idx, week) in weeks.enumerated() {
             if let first = week.compactMap({ $0 }).first {
                 let m = cal.component(.month, from: first.date)
                 if m != prevMonth {
                     prevMonth = m
                     if idx - lastLabelIdx >= 3 {
-                        labels.append(fmt.string(from: first.date))
+                        labels.append(Self.monthFormatter.string(from: first.date))
                         lastLabelIdx = idx
                     } else {
                         labels.append(nil)
@@ -209,9 +224,7 @@ struct StatsHeatmap: View {
 
     private func cellTooltip(_ stat: StatsStore.DayStat?) -> String {
         guard let stat = stat else { return "" }
-        let fmt = DateFormatter()
-        fmt.dateFormat = "EEEE, MMM d"
-        let ds = fmt.string(from: stat.date)
+        let ds = Self.dayFormatter.string(from: stat.date)
         switch metric {
         case .sessions:
             switch stat.sessions {

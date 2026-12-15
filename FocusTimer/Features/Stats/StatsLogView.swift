@@ -107,19 +107,27 @@ struct StatsLogCard: View {
         return planned + " + " + String(format: "%02d:00", overtime)
     }
 
+    /// Cached — DateFormatter creation is expensive and these run per row.
+    private static let dayGroupFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "EEE, MMM d"
+        return f
+    }()
+    private static let timeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.timeStyle = .short
+        f.dateStyle = .none
+        return f
+    }()
+
     private func dayGroupLabel(_ date: Date) -> String {
         let cal = Calendar.current
         if cal.isDateInToday(date) { return "Today" }
         if cal.isDateInYesterday(date) { return "Yesterday" }
-        let fmt = DateFormatter()
-        fmt.dateFormat = "EEE, MMM d"
-        return fmt.string(from: date)
+        return Self.dayGroupFormatter.string(from: date)
     }
 
     private func timeString(_ date: Date) -> String {
-        let fmt = DateFormatter()
-        fmt.timeStyle = .short
-        fmt.dateStyle = .none
-        return fmt.string(from: date)
+        Self.timeFormatter.string(from: date)
     }
 }
