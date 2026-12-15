@@ -23,7 +23,7 @@ struct Schedule: Codable, Identifiable, Equatable {
 
     var hasLongBreak: Bool { longBreak != nil }
 
-    /// Popover/main-window caption. Cycles count focus blocks: a work
+    /// Popover caption. Cycles count focus blocks: a work
     /// step shows the cycle it opens ("Cycle 4"); a break shows the
     /// cycle it closes ("Cycle 3" after focus 3) — a break never
     /// advances the count. Single-step schedules show the step position.

@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// components shared by the popover (ContentView) and the main
-/// window (MainWindowView). Both compose these; the two bodies only differ
-/// in sizing/layout, not in the pieces.
+/// The timer pieces of the popover — the app's single timer surface
+/// (menu bar entry point).
 ///
 /// Easter-egg state (ring taps, secret status) is ring-local and lives
 /// inside TimerRingView.

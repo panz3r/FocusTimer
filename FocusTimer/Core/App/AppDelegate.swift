@@ -142,13 +142,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         return false
     }
 
-    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !flag {
-            sender.windows.first { $0.title == "FocusTimer" }?.makeKeyAndOrderFront(nil)
-        }
-        return true
-    }
-
     // Fast recovery of "today" counters after sleep / long inactivity.
     func applicationDidBecomeActive(_ notification: Notification) {
         SessionEngine.shared.resyncIfDayChanged()
