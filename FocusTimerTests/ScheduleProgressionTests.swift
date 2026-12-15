@@ -1,7 +1,7 @@
 import Testing
 @testable import FocusTimer
 
-/// Area 4: pure progression engine (Schedule.nextStep) — cadence upgrades,
+/// pure progression engine (Schedule.nextStep) — cadence upgrades,
 /// budget trim, repeat-mode completion.
 @Suite("Schedule Progression")
 struct ScheduleProgressionTests {

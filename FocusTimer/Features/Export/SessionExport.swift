@@ -93,7 +93,7 @@ enum SessionExport {
     static func makeCSVData(store: StatsStore = .shared) -> Data {
         var lines = ["timestamp,kind,schedule,duration_minutes,overtime_minutes,task_label"]
         for e in store.sessionLog {
-            // The current codebase records work steps only; Area 4 widens this.
+            // Only work steps are recorded (breaks aren't), so the kind is always "work".
             lines.append("\(iso8601.string(from: e.timestamp)),work,\(csvField(e.effectiveScheduleName)),\(e.durationMinutes),\(e.overtimeMinutes ?? 0),\(csvField(e.taskLabel))")
         }
         return Data(lines.joined(separator: "\n").utf8)

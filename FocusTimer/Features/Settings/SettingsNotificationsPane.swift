@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Notifications pane: the alerts master toggle + digest, the completion
-/// sound, and the pipeline test — on the SystemUI-style kit.
+/// sound, and the pipeline test.
 struct NotificationsPane: View {
     @ObservedObject var settings: AppSettings
 

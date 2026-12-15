@@ -4,7 +4,7 @@ import SwiftUI
 /// card (picker + name), the Focus step (display name + duration), the
 /// Breaks (short-break toggle + length, the long-break cadence), the
 /// daily goal, overtime, and the repeat mode. All locked while a
-/// session runs (locked decision: no mid-session schedule changes).
+/// session runs.
 struct SchedulesPane: View {
     @ObservedObject var engine: SessionEngine
     @ObservedObject private var scheduleStore = ScheduleStore.shared

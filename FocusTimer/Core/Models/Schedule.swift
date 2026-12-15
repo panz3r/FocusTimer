@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Area 4: a data-driven timer schedule replacing the hard-coded Pomodoro
-/// cycle. `steps` rotate in order; `longBreak` (when present) replaces the
-/// next break after every `insertedLongBreakEvery` completed work steps.
+/// A data-driven timer schedule. `steps` rotate in order; `longBreak`
+/// (when present) replaces the next break after every
+/// `insertedLongBreakEvery` completed work steps.
 struct Schedule: Codable, Identifiable, Equatable {
     var id: UUID = UUID()
     var name: String
@@ -10,15 +10,15 @@ struct Schedule: Codable, Identifiable, Equatable {
     var longBreak: Step? = nil
     var insertedLongBreakEvery: Int? = nil
     var repeatMode: RepeatMode = .infinite
-    /// Task label remembered when a non-work step clears it (item I).
+    /// Task label remembered when a non-work step clears it.
     var lastUsedLabel: String? = nil
-    /// Daily goal target for this schedule (work steps only, decision D).
+    /// Daily goal target for this schedule (work steps only).
     var dailyGoal: Int = 8
-    /// The goal's unit (2.3.0): `.sessions` or `.focusMinutes` — the
+    /// The goal's unit: `.sessions` or `.focusMinutes` — the
     /// amount's meaning.
     var goalUnit: GoalUnit = .sessions
     /// Per-schedule opt-in: when the planned end of a work step is reached,
-    /// tracking continues as overtime instead of stopping (2.1.0).
+    /// tracking continues as overtime instead of stopping.
     var overtimeEnabled: Bool = false
 
     var hasLongBreak: Bool { longBreak != nil }
@@ -35,7 +35,7 @@ struct Schedule: Codable, Identifiable, Equatable {
         return "\(name) · Step \(stepIndex + 1)"
     }
 
-    /// Pure progression engine (Area 4): given the just-completed step and
+    /// Pure progression engine: given the just-completed step and
     /// the running totals, returns the next step — or nil when the schedule
     /// has finished (`.count` cycles played, or `.untilTotalMinutes` budget
     /// reached). Pure so it can be verified headlessly.
@@ -154,7 +154,7 @@ enum RepeatMode: Codable, Equatable {
     case untilTotalMinutes(Int)     // stop after N minutes of completed steps
 }
 
-/// The daily goal's unit (2.3.0): completed sessions or total focus
+/// The daily goal's unit: completed sessions or total focus
 /// minutes. The schedule's `dailyGoal` is the AMOUNT; the unit gives it
 /// meaning. Overtime counts toward the minutes goal (total-focus
 /// semantics, matching focusMinutes).
@@ -200,7 +200,7 @@ struct Step: Codable, Identifiable, Equatable {
 extension Step.Kind {
     /// Localized display name — used for cross-Mac captions and
     /// notification titles. (defaultLabel stays English: it seeds
-    /// stored step data, per the localization decisions.)
+    /// stored step data.)
     var localizedName: String {
         switch self {
         case .work:      return String(localized: "Focus")

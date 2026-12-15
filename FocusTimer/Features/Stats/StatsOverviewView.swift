@@ -100,8 +100,8 @@ struct StatsOverviewView: View {
     private var heatmapLabels: [String?] { monthLabels(for: heatmapData) }
 
     /// Locale-aware day-of-week initials, Monday-first (matches the grid
-    /// column order). English renders M/_/W/_/F — identical to the previous
-    /// hardcoded array, but follows the system language.
+    /// column order). Follows the system language (English renders
+    /// M/_/W/_/F).
     private var dayOfWeekInitials: [String] {
         var symbols = Calendar.current.veryShortWeekdaySymbols   // Sun-first
         symbols.append(symbols.removeFirst())                    // rotate Sun to end

@@ -1,11 +1,11 @@
 import Foundation
 
-/// Area 3: multi-Mac sync of daily stats + session log through iCloud Drive.
+/// multi-Mac sync of daily stats + session log through iCloud Drive.
 /// Two JSON files in the user's iCloud Drive are the shared source of truth;
 /// merges are max-of per day (daily stats) and union-by-UUID (session log),
 /// so simultaneous edits on two Macs converge instead of losing data.
 ///
-/// Implementation notes (deviations from the original plan, all deliberate):
+/// Implementation notes:
 /// - Direct-path access to ~/Library/Mobile Documents/com~apple~CloudDocs/
 ///   instead of FileManager.url(forUbiquityContainerIdentifier:) — that API
 ///   returns nil for unsigned local builds without iCloud entitlements,
@@ -88,7 +88,7 @@ final class SyncCoordinator: ObservableObject {
 
     // MARK: - Enablement & lifecycle
 
-    /// First-use default follows plan: on when iCloud Drive is detected,
+    /// First-use default: on when iCloud Drive is detected,
     /// off otherwise; an explicit toggle always wins afterwards.
     var isEnabled: Bool {
         defaults.object(forKey: UserDefaultsKeys.icloudSyncEnabled) as? Bool
@@ -222,7 +222,7 @@ final class SyncCoordinator: ObservableObject {
 
     // MARK: - Current session (live state across Macs)
 
-    /// Area 4: entry point for engine events — updates the live-session
+    /// entry point for engine events — updates the live-session
     /// mirror from the engine's published state (nil clears it).
     func updateSessionMirror(_ mirror: SessionMirror?) {
         guard let mirror else {
@@ -400,7 +400,7 @@ struct ActiveSession: Codable {
     let startedAt: Date
     let durationSeconds: Int
     var pausedAt: Date?           // set while the session is paused
-    var overtime: Bool?           // the session runs past its planned end (2.1.0)
+    var overtime: Bool?           // the session runs past its planned end
 
     /// Seconds left, derived from the clock. Paused sessions freeze at the
     /// moment they were paused.

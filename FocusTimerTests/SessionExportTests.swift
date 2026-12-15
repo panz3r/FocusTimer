@@ -2,7 +2,7 @@ import Testing
 import Foundation
 @testable import FocusTimer
 
-/// Area 1: export formats + import diffing.
+/// export formats + import diffing.
 @Suite("Session Export Formats")
 struct SessionExportTests {
 

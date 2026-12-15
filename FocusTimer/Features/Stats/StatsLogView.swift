@@ -92,7 +92,7 @@ struct StatsLogView: View {
                 .background(Capsule().fill(Color.secondary.opacity(0.12)))
 
             // Duration + overtime: "52:00 + 5:00" when the session ran
-            // past its planned end; plain "52:00" otherwise (2.1.0).
+            // past its planned end; plain "52:00" otherwise.
             Text(Self.durationDisplay(entry))
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)

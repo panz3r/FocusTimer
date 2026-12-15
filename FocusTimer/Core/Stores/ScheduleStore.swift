@@ -1,11 +1,11 @@
 import Foundation
 
-/// Area 4: persistence + active-schedule management for schedules.
+/// Schedule persistence + active-schedule management.
 /// Stored as JSON at UserDefaults["schedules.v1"]; the active id sits in
 /// UserDefaults["schedules.active"].
 ///
 /// First-launch bootstrap (legacy migration): builds a "Pomodoro" schedule
-/// from the pre-Area-4 UserDefaults keys (workDuration / shortBreakDuration /
+/// from the legacy UserDefaults keys (workDuration / shortBreakDuration /
 /// longBreakDuration / sessionsBeforeLongBreak) and seeds the built-in
 /// presets. Guarded by a one-shot flag, so it never runs twice.
 final class ScheduleStore: ObservableObject {
@@ -90,7 +90,7 @@ final class ScheduleStore: ObservableObject {
             return
         }
 
-        // First launch after Area 4: migrate the legacy Pomodoro settings
+        // First launch: migrate the legacy Pomodoro settings
         // into a schedule, then seed the built-in presets.
         let work   = ud.integer(forKey: UserDefaultsKeys.workDuration)
         let short  = ud.integer(forKey: UserDefaultsKeys.shortBreakDuration)
@@ -116,7 +116,7 @@ final class ScheduleStore: ObservableObject {
         ud.set(true, forKey: Self.goalMigrationKey)
     }
 
-    /// Area 4 follow-up: the daily goal moved from a global setting to a
+    /// The daily goal moved from a global setting to a
     /// per-schedule field. One-shot: seed every stored schedule with the
     /// legacy global goal so the user's target carries over (they can then
     /// differentiate per schedule). Required migration — preserves data.
@@ -134,7 +134,7 @@ final class ScheduleStore: ObservableObject {
         defaults.set(true, forKey: Self.goalMigrationKey)
     }
 
-    /// 3.0.0: the Pomodoro-shape normalization (one-shot): every schedule
+    /// The Pomodoro-shape normalization (one-shot): every schedule
     /// = [focus] (+ [the first break after it]). The settings UI edits
     /// the canonical fields; non-canonical stored schedules
     /// (multi-focus / multi-break) trim to the shape here — extras drop.

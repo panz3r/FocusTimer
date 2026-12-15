@@ -1,8 +1,7 @@
 import SwiftUI
 
 /// Sync pane: iCloud Drive toggle, last-sync state, manual sync, folder
-/// access, and the privacy/unconfigured/error messaging — on the
-/// SystemUI-style kit.
+/// access, and the privacy/unconfigured/error messaging.
 struct SyncPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject private var coordinator = SyncCoordinator.shared

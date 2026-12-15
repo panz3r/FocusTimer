@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// General pane (the legacy "Behavior"): startup, timer behavior, and
-/// the menu-bar label — the first pane on the SystemUI-style kit.
+/// General pane: startup, timer behavior, and the menu-bar label.
 struct BehaviorPane: View {
     @ObservedObject var engine: SessionEngine
     @ObservedObject var settings: AppSettings

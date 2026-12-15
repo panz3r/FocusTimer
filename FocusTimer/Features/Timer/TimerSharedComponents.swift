@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Phase 2: components shared by the popover (ContentView) and the main
+/// components shared by the popover (ContentView) and the main
 /// window (MainWindowView). Both compose these; the two bodies only differ
 /// in sizing/layout, not in the pieces.
 ///
@@ -205,7 +205,7 @@ struct TimerRingView: View {
                 .rotationEffect(.degrees(-90))
                 .animation(.linear(duration: 0.9), value: engine.progress)
 
-            // Overtime overlay (2.1.0): purple ring filling with the
+            // Overtime overlay: purple ring filling with the
             // overtime's own progress while the base ring stays full.
             if engine.isOvertime {
                 Circle()
@@ -218,7 +218,7 @@ struct TimerRingView: View {
 
             VStack(spacing: 6) {
                 if engine.isOvertime {
-                    // Overtime layout (2.1.0): the PLANNED duration moves
+                    // Overtime layout: the PLANNED duration moves
                     // above, smaller; the big counter ticks the overtime.
                     Text(engine.plannedFormatted)
                         .font(.system(size: timeFontSize * 0.4, weight: .thin, design: .monospaced))
@@ -325,7 +325,7 @@ struct ScheduleCaptionView: View {
     }
 }
 
-/// Area 3: a session running on another Mac (shown while this one is idle).
+/// a session running on another Mac (shown while this one is idle).
 struct RemoteSessionCaptionView: View {
     @ObservedObject var coordinator: SyncCoordinator
     @ObservedObject var engine: SessionEngine
@@ -365,7 +365,7 @@ struct TimerControlsRow: View {
 
     var body: some View {
         if engine.isOvertime {
-            // Overtime controls (2.1.0): Done/Next replace Start/Skip —
+            // Overtime controls: Done/Next replace Start/Skip —
             // both record planned + overtime; Reset keeps its
             // abort-without-recording semantics.
             HStack(spacing: spacing) {
@@ -437,7 +437,7 @@ struct GoalFooterView: View {
                     .foregroundStyle(reached ? .green : color)
                     .font(.caption)
 
-                // Unit-aware (2.3.0): sessions or total focus minutes
+                // Unit-aware: sessions or total focus minutes
                 // (overtime included — the 2.1.0 semantics).
                 if engine.currentSchedule.goalUnit == .focusMinutes {
                     Text(reached ? "Goal reached · \(goal) min" : "\(done) of \(goal) min today")
@@ -496,7 +496,7 @@ struct UpdateBannersView: View {
         }
     }
 
-    /// OS-incompatible update (2.2.0): informational only — no install
+    /// OS-incompatible update: informational only — no install
     /// action, the running app stays untouched.
     private func incompatibleBanner(_ info: (version: String, requires: String)) -> some View {
         HStack(spacing: 5) {

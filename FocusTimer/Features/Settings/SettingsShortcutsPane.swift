@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Shortcuts pane: global hotkey enable + the two key recorders, on the
-/// SystemUI-style kit.
+/// Shortcuts pane: global hotkey enable + the two key recorders.
 struct ShortcutsPane: View {
     @ObservedObject var hotkeys: HotkeyManager
 

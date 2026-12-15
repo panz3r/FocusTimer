@@ -1,12 +1,11 @@
 import Foundation
 import ServiceManagement
 
-/// Area 4 Phase 4: display/integration app settings, extracted from the
-/// former TimerViewModel god object. Session-behavior knobs (autoAdvance,
+/// Display/integration app settings. Session-behavior knobs (autoAdvance,
 /// idle detection) live on SessionEngine — the machinery consumes them
 /// directly.
 ///
-/// Every property persists through didSet, exactly as before the split.
+/// Every property persists through didSet.
 @MainActor
 final class AppSettings: ObservableObject {
     static let shared = AppSettings()

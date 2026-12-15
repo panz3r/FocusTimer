@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Data pane: JSON backup export/import (restore), and the weekly
-/// auto-backup options — on the SystemUI-style kit.
+/// auto-backup options.
 struct DataPane: View {
     @ObservedObject var engine: SessionEngine
     @ObservedObject var settings: AppSettings

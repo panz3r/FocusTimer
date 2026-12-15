@@ -2,7 +2,7 @@ import Testing
 import Foundation
 @testable import FocusTimer
 
-/// Area 4: ScheduleStore bootstrap/migration + Schedule's tolerant decoding.
+/// ScheduleStore bootstrap/migration + Schedule's tolerant decoding.
 /// Each test uses a fresh isolated defaults suite.
 @Suite("Schedule Store & Migration")
 @MainActor
@@ -90,7 +90,7 @@ struct ScheduleStoreMigrationTests {
         #expect(only.schedules.count == 1)
     }
 
-    // MARK: - Goal units (2.3.0)
+    // MARK: - Goal units
 
     @Test func goalUnitDecodesTolerantly() {
         let defaults = makeDefaults()

@@ -113,7 +113,7 @@ struct StatsPatternsView: View {
         }
     }
 
-    // MARK: - Overtime (2.1.0)
+    // MARK: - Overtime
 
     private var overtimeData: [StatsStore.DayStat] {
         StatsStore.shared.history(days: range).filter { $0.overtimeMinutes > 0 }

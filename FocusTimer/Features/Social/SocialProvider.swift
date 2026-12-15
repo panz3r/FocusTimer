@@ -1,6 +1,6 @@
 import Foundation
 
-// MARK: - Shared model (Area 2)
+// MARK: - Shared model
 
 /// One day of the local user's stats, pushed to the configured backend
 /// after each completed work session.
@@ -25,8 +25,8 @@ struct FriendStats: Codable, Identifiable {
 
 // MARK: - Config
 
-/// Persisted at UserDefaults["social.config"]. Deny-by-default (cross-
-/// cutting item L): a fresh install decodes to provider .none with no
+/// Persisted at UserDefaults["social.config"]. Deny-by-default: a fresh
+/// install decodes to provider .none with no
 /// inherited URLs or keys, and nothing in the app talks to the network
 /// until the user explicitly configures a backend here.
 struct SocialConfig: Codable {

@@ -1,17 +1,14 @@
 import AppKit
 import SwiftUI
 
-/// The from-scratch settings window (the Liquid Glass era): rebuilt on
-/// the AppKit-hosting patterns that actually work, replacing the legacy
-/// two-pane window one tab at a time. UNWIRED for now — a preview only
-/// (auto-opened once at launch); the legacy window stays the real
-/// settings until this one covers every section and is approved.
+/// The settings window: a sidebar list of tabs + detail panes in the
+/// system Settings style, hosted in AppKit for the bridged toolbar and
+/// per-tab window title.
 ///
-/// Lessons baked in (from this migration's probes + Vorssaint/Pulse's
-/// public solutions for the same architecture):
-/// - `contentViewController` + `sceneBridgingOptions = [.toolbars]`:
-///   the SwiftUI toolbar bridges into the AppKit titlebar; without the
-///   bridging the items never materialize
+/// AppKit-bridging notes:
+/// - `contentViewController` + `sceneBridgingOptions = [.toolbars, .title]`:
+///   the SwiftUI toolbar and navigation title bridge into the AppKit
+///   titlebar; without the bridging the items never materialize
 /// - The window title stays VISIBLE (default): with `.navigation`
 ///   toolbar items macOS renders [traffic][items][title] — the toggle
 ///   before the title, the standard sidebar-window header
@@ -29,9 +26,7 @@ final class ModernSettingsWindowController: NSObject, NSWindowDelegate {
 
     func open(engine: SessionEngine, settings: AppSettings) {
         // The window is created ONCE per app lifetime: close = hide,
-        // reopen = the same window with the user's frame intact. (The
-        // old isVisible guard re-created the window on every reopen —
-        // the frame then alternated between the saved and the default.)
+        // reopen = the same window with the user's frame intact.
         if let existing = window {
             existing.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
@@ -39,9 +34,8 @@ final class ModernSettingsWindowController: NSObject, NSWindowDelegate {
         }
 
         // contentRect-driven creation: the window is EXACTLY 795×675 at
-        // birth (the size the user settled on; an
-        // NSWindow(contentViewController:) init would inflate it to the
-        // content's ideal size before sizingOptions could apply).
+        // birth (an NSWindow(contentViewController:) init would inflate it
+        // to the content's ideal size before sizingOptions could apply).
         let win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 795, height: 675),
                            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                            backing: .buffered,
@@ -68,16 +62,15 @@ final class ModernSettingsWindowController: NSObject, NSWindowDelegate {
     }
 }
 
-/// The shell: a sidebar list (one section today — more land one at a
-/// time) + a detail pane. Sections enumerate in one place; adding a tab
-/// = a case + a pane view.
+/// The shell: a sidebar list + a detail pane. Sections enumerate in one
+/// place; adding a tab = a case + a pane view.
 struct ModernSettingsView: View {
     @ObservedObject var engine: SessionEngine
     @ObservedObject var settings: AppSettings
 
     enum Tab: String, CaseIterable, Identifiable {
-        case general       // renamed from the legacy "Behavior"; top-most
-        case schedules     // tab 1 of the migration; more join after review
+        case general
+        case schedules
         case notifications
         case shortcuts
         case social
@@ -199,8 +192,6 @@ struct ModernSettingsView: View {
     private var content: some View {
         switch tab {
         case .general:
-            // The legacy Behavior pane, renamed General in this window's
-            // sidebar (the pane's content is unchanged).
             BehaviorPane(engine: engine, settings: settings)
         case .schedules:
             SchedulesPane(engine: engine)

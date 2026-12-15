@@ -1,9 +1,9 @@
 import SwiftUI
 
-// MARK: - The SystemUI-style kit (2.x redesign, Vorssaint-modeled)
+// MARK: - The SystemUI-style kit
 //
 // Icon-tile rows with captions, grouped into thematic cards — the
-// system Settings shape. Every pane is on this kit.
+// system Settings shape.
 
 /// One rounded group of related controls, with an optional heading.
 struct SettingsCard<Content: View>: View {

@@ -3,7 +3,7 @@ import Combine
 import CoreGraphics
 import SwiftUI
 
-/// The live state a session mirrors to other Macs (Area 3). Built by the
+/// The live state a session mirrors to other Macs. Built by the
 /// engine on session events; SyncCoordinator attaches its own identity.
 struct SessionMirror {
     let id: UUID
@@ -24,10 +24,9 @@ enum SessionEngineEvent {
     case workSessionRecorded
 }
 
-/// Area 4 Phase 4: the session machinery, extracted from the former
-/// TimerViewModel god object. Owns the schedule progression, pause/resume
-/// math (including idle pausing), the Item 0 day-rollover poll, the task
-/// label rule, and the live-session mirror publication via `events`.
+/// The session machinery. Owns the schedule progression, pause/resume
+/// math (including idle pausing), the day-rollover poll, the task label
+/// rule, and the live-session mirror publication via `events`.
 ///
 /// Session-behavior knobs (autoAdvance, idle detection) live here because
 /// the machinery consumes them directly; display/integration settings
@@ -61,7 +60,7 @@ final class SessionEngine: ObservableObject {
     /// cadence (`completedWorkSteps % insertedLongBreakEvery == 0`) and the
     /// cycle counter (a cycle = a focus block — breaks never count).
     @Published private(set) var completedWorkSteps = 0
-    /// Overtime mode (2.1.0): a work step past its planned end, when the
+    /// Overtime mode: a work step past its planned end, when the
     /// schedule opts in — the counter ticks UP from zero; the planned
     /// duration displays above it. A break never overtimes.
     @Published private(set) var isOvertime = false
@@ -104,13 +103,13 @@ final class SessionEngine: ObservableObject {
     /// boundary (advance()) — the schedule restarts at its first step.
     private var pendingDayReset = false
 
-    // Item 0: day-rollover tracking. Seeded at init; compared against
+    // day-rollover tracking. Seeded at init; compared against
     // StatsStore.todayKey on a 60-second poll so "today" counters re-sync
     // when the calendar date changes while the app is open.
     private var lastSyncedDayKey: String = StatsStore.todayKey
     private var daySyncCancellable: AnyCancellable?
 
-    // Area 3: identity of the live session, mirrored to iCloud Drive so
+    // identity of the live session, mirrored to iCloud Drive so
     // other Macs can show what's running. sessionStartedAt shifts forward
     // by the paused gap on resume, keeping derived remaining time truthful.
     private var activeSessionId = UUID()
@@ -127,7 +126,7 @@ final class SessionEngine: ObservableObject {
         taskLabel = ud.string(forKey: UserDefaultsKeys.taskLabel) ?? ""
         resumeOnRelaunch = ud.object(forKey: UserDefaultsKeys.resumeOnRelaunch) as? Bool ?? false
 
-        // Area 4: the active schedule (ScheduleStore bootstraps the legacy
+        // The active schedule (ScheduleStore bootstraps the legacy
         // Pomodoro migration on first launch).
         let active = ScheduleStore.shared.active ?? Schedule.legacyPomodoro(
             work: 25, shortBreak: 5, longBreakMinutes: 15, cadence: 4
@@ -145,7 +144,7 @@ final class SessionEngine: ObservableObject {
         // Restart resilience: bring back the session the app quit with.
         restoreSnapshot()
 
-        // Item 0: poll once a minute so the UI's "today" counters reset
+        // poll once a minute so the UI's "today" counters reset
         // when the date rolls over without an app restart.
         daySyncCancellable = Timer.publish(every: 60, on: .main, in: .common)
             .autoconnect()
@@ -303,7 +302,7 @@ final class SessionEngine: ObservableObject {
                 scheduleName: currentSchedule.name,
                 overtimeMinutes: overtimeMinutes
             )
-            // Item 0: read the post-increment count from the store instead of
+            // Read the post-increment count from the store instead of
             // `+= 1` on a possibly stale value.
             completedPomodoros = StatsStore.shared.todaySessions
             events.send(.workSessionRecorded)
@@ -345,14 +344,14 @@ final class SessionEngine: ObservableObject {
         if autoStart, !isRunning, !isScheduleFinished { start() }
     }
 
-    /// Area 1: re-reads today's counters from the store after a backup
+    /// re-reads today's counters from the store after a backup
     /// import merges data in. Setting the @Published property re-renders
     /// every view bound to the engine.
     func refreshFromStore() {
         completedPomodoros = StatsStore.shared.todaySessions
     }
 
-    /// Item 0: re-syncs the "today" counters when the calendar day has
+    /// re-syncs the "today" counters when the calendar day has
     /// rolled over while the app was open. Cheap no-op when the day is
     /// unchanged. Called from the 60-second poll and from
     /// AppDelegate.applicationDidBecomeActive (fast recovery after sleep).
@@ -410,12 +409,12 @@ final class SessionEngine: ObservableObject {
         return Double(sessionStartDuration - timeRemaining) / Double(sessionStartDuration)
     }
 
-    /// Per-schedule daily goal (Area 4 follow-up).
+    /// Per-schedule daily goal.
     var dailyGoal: Int { currentSchedule.dailyGoal }
 
-    /// Today's done-value toward the goal, in the schedule's unit (2.3.0):
+    /// Today's done-value toward the goal, in the schedule's unit:
     /// completed sessions, or TOTAL focus minutes (overtime included —
-    /// the 2.1.0 semantics: you focused the time, the goal counts it).
+    /// you focused the time, the goal counts it).
     var goalDone: Int {
         currentSchedule.goalUnit == .sessions
             ? completedPomodoros
@@ -426,7 +425,7 @@ final class SessionEngine: ObservableObject {
         String(format: "%02d:%02d", timeRemaining / 60, timeRemaining % 60)
     }
 
-    // MARK: - Overtime readouts (2.1.0)
+    // MARK: - Overtime readouts
 
     /// The ticking overtime counter (counts UP).
     var overtimeFormatted: String {
@@ -445,7 +444,7 @@ final class SessionEngine: ObservableObject {
         return min(1, Double(overtimeSeconds) / Double(sessionStartDuration))
     }
 
-    // MARK: - Schedule progression (Area 4)
+    // MARK: - Schedule progression
 
     /// Computes and applies the next step via the pure progression engine
     /// (Schedule.nextStep). The just-completed step's kind drives the
@@ -474,7 +473,7 @@ final class SessionEngine: ObservableObject {
         applyStep(next.step, at: next.index)
     }
 
-    /// Locked label rule: non-work steps clear the label (remembered on the
+    /// Label rule: non-work steps clear the label (remembered on the
     /// schedule); the next work step restores it.
     private func applyLabelRule(entering step: Step, schedule: Schedule) {
         if step.kind == .work {
@@ -525,9 +524,8 @@ final class SessionEngine: ObservableObject {
 
     // MARK: - Schedule editing (Settings pane)
 
-    /// Area 4: switches the active schedule. Locked decision: disallowed
-    /// while a session is running (reset first). Applies the schedule's
-    /// first step immediately.
+    /// Switches the active schedule — disallowed while a session is
+    /// running (reset first). Applies the schedule's first step immediately.
     func switchSchedule(to id: UUID) {
         guard !isRunning else { return }
         guard let schedule = ScheduleStore.shared.schedule(id: id) else { return }
@@ -563,7 +561,7 @@ final class SessionEngine: ObservableObject {
         currentSchedule.steps.removeAll { $0.id == id }
     }
 
-    // MARK: - Live-session mirror (Area 3, via events)
+    // MARK: - Live-session mirror (via events)
 
     private func pushMirror(paused: Bool) {
         persistSnapshot()

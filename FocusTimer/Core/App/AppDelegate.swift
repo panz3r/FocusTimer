@@ -8,7 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
     let engine = SessionEngine.shared
     private let settings = AppSettings.shared
 
-    // Crash diagnostics: when AppKit raises during layout (e.g. the Area 2
+    // Crash diagnostics: when AppKit raises during layout (e.g. a
     // constraint-loop crash), the exception name/reason/stack land in
     // ~/Library/Logs/FocusTimer-exception.log and on stderr, instead of a
     // reason-less SIGTRAP report. Silent unless a crash happens.
@@ -118,9 +118,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         }
     }
 
-    /// Area 4 Phase 4: the session engine's events drive the live-session
-    /// mirror (SyncCoordinator) and the social stats push — the engine no
-    /// longer calls into them directly.
+    /// The session engine's events drive the live-session
+    /// mirror (SyncCoordinator) and the social stats push — the engine
+    /// never calls into them directly.
     private func wireEngineEvents() {
         // Events are sent from the engine on the main actor; the sink runs
         // synchronously on the sending thread, so assume-isolated is sound.
@@ -149,13 +149,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         return true
     }
 
-    // Item 0: fast recovery of "today" counters after sleep / long inactivity.
+    // Fast recovery of "today" counters after sleep / long inactivity.
     func applicationDidBecomeActive(_ notification: Notification) {
         SessionEngine.shared.resyncIfDayChanged()
         SyncCoordinator.shared.appDidBecomeActive()
     }
 
-    // Area 3: push any pending local change before the process dies.
+    // Push any pending local change before the process dies.
     // The engine parks a running session paused FIRST so the paused
     // mirror is part of what gets flushed.
     func applicationWillTerminate(_ notification: Notification) {
@@ -221,7 +221,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
             ]))
         }
 
-        // Time — overtime ticks UP with a "+" prefix (2.1.0)
+        // Time — overtime ticks UP with a "+" prefix
         result.append(NSAttributedString(string: engine.isOvertime ? engine.overtimeFormatted : engine.formattedTime, attributes: [
             .foregroundColor: NSColor.labelColor,
             .font: NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .regular)
