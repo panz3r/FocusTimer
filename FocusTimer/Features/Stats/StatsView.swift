@@ -54,16 +54,18 @@ struct StatsView: View {
             .navigationSplitViewColumnWidth(min: 220, ideal: 240, max: 280)
         } detail: {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                LazyVStack(alignment: .leading, spacing: 16) {
                     StatsSummaryRow(range: range)
-                    // Two rows of paired cards; a regular Grid proposes the
-                    // row height to both cells, so pairs render at
-                    // coherent heights.
+                    // One Grid per row: pairs render at coherent heights,
+                    // while the lazy stack defers below-fold rows until
+                    // scrolled into view.
                     Grid(horizontalSpacing: 16, verticalSpacing: 16) {
                         GridRow {
                             StatsActivityCard(range: range)
                             StatsFocusTimeCard(range: range)
                         }
+                    }
+                    Grid(horizontalSpacing: 16, verticalSpacing: 16) {
                         GridRow {
                             StatsPatternsCard(range: range)
                             StatsOvertimeCard(range: range)
@@ -72,10 +74,8 @@ struct StatsView: View {
                     StatsLogCard(range: range)
                 }
                 .padding(16)
-                // One content column at every width — centered. 640 keeps
-                // the compact period-scoped heatmaps from swimming in a
-                // card twice their width.
-                .frame(maxWidth: 640)
+                // One content column at every width — centered.
+                .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
             }
         }

@@ -14,18 +14,18 @@ struct StatsHeatmap: View {
     @ObservedObject private var statsStore = StatsStore.shared
 
     private let cellGap: CGFloat = 3
+    private let rowLabelWidth: CGFloat = 34
 
     @State private var heatmapWidth: CGFloat = 0
 
     /// Adaptive cell size: the heatmap compresses gracefully in narrow
-    /// cards and tops out at 24pt in wide ones. 14 = day-label column.
+    /// cards and tops out at 24pt in wide ones. 55 = week-label column
+    /// + gaps.
     private var cellSize: CGFloat {
-        let cols = CGFloat(max(heatmapData.count, 1))
-        return min(24, max(12, (heatmapWidth - 14) / cols - cellGap))
+        min(24, max(12, (heatmapWidth - 55) / 7))
     }
 
     private var heatmapData: [[StatsStore.DayStat?]] { buildHeatmap(days: range) }
-    private var heatmapLabels: [String?] { monthLabels(for: heatmapData) }
 
     /// Cached — DateFormatter creation is expensive and these run per cell.
     private static let dayFormatter: DateFormatter = {
@@ -33,9 +33,9 @@ struct StatsHeatmap: View {
         f.dateFormat = "EEEE, MMM d"
         return f
     }()
-    private static let monthFormatter: DateFormatter = {
+    private static let weekFormatter: DateFormatter = {
         let f = DateFormatter()
-        f.dateFormat = "MMM"
+        f.setLocalizedDateFormatFromTemplate("dMMM")
         return f
     }()
 
@@ -50,45 +50,31 @@ struct StatsHeatmap: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            // Month labels row
+            // Weekday labels row (columns Mon..Sun)
             HStack(alignment: .top, spacing: cellGap) {
-                Color.clear.frame(width: 14)
-                ForEach(0..<heatmapData.count, id: \.self) { w in
-                    Color.clear
-                        .frame(width: cellSize, height: 12)
-                        .overlay(alignment: .leading) {
-                            if let label = heatmapLabels[w] {
-                                Text(label)
-                                    .font(.system(size: 9))
-                                    .foregroundStyle(.secondary)
-                                    .fixedSize()
-                            }
-                        }
+                Color.clear.frame(width: rowLabelWidth)
+                ForEach(0..<7, id: \.self) { d in
+                    Text(verbatim: dayOfWeekInitials[d])
+                        .font(.system(size: 9))
+                        .foregroundStyle(.secondary)
+                        .frame(width: cellSize)
                 }
             }
 
-            // Grid
-            HStack(alignment: .top, spacing: cellGap) {
-                // Day-of-week labels
-                VStack(alignment: .trailing, spacing: cellGap) {
+            // Week rows — time flows DOWN; each row is labeled with its
+            // first in-range day (the Monday-aligned week start).
+            ForEach(heatmapData.indices, id: \.self) { w in
+                HStack(alignment: .top, spacing: cellGap) {
+                    Text(weekLabel(for: heatmapData[w]))
+                        .font(.system(size: 9))
+                        .foregroundStyle(.secondary)
+                        .frame(width: rowLabelWidth, alignment: .trailing)
                     ForEach(0..<7, id: \.self) { d in
-                        Text(verbatim: dayOfWeekInitials[d])
-                            .font(.system(size: 9))
-                            .foregroundStyle(.secondary)
-                            .frame(width: 14, height: cellSize)
-                    }
-                }
-
-                // Week columns
-                ForEach(0..<heatmapData.count, id: \.self) { w in
-                    VStack(spacing: cellGap) {
-                        ForEach(0..<7, id: \.self) { d in
-                            let stat = heatmapData[w][d]
-                            RoundedRectangle(cornerRadius: 4)
-                                .fill(cellColor(for: stat))
-                                .frame(width: cellSize, height: cellSize)
-                                .help(cellTooltip(stat))
-                        }
+                        let stat = heatmapData[w][d]
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(cellColor(for: stat))
+                            .frame(width: cellSize, height: cellSize)
+                            .help(cellTooltip(stat))
                     }
                 }
             }
@@ -113,6 +99,11 @@ struct StatsHeatmap: View {
         // measured width (they exact-fit it).
         .frame(maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { heatmapWidth = $0 }
+    }
+
+    private func weekLabel(for week: [StatsStore.DayStat?]) -> String {
+        guard let first = week.compactMap({ $0 }).first else { return "" }
+        return Self.weekFormatter.string(from: first.date)
     }
 
     /// Builds Monday-aligned week columns covering the last `days` days —
@@ -151,32 +142,6 @@ struct StatsHeatmap: View {
             weekStart = next
         }
         return columns
-    }
-
-    private func monthLabels(for weeks: [[StatsStore.DayStat?]]) -> [String?] {
-        var labels = [String?]()
-        var prevMonth = -1
-        var lastLabelIdx = -4
-        let cal = Calendar.current
-        for (idx, week) in weeks.enumerated() {
-            if let first = week.compactMap({ $0 }).first {
-                let m = cal.component(.month, from: first.date)
-                if m != prevMonth {
-                    prevMonth = m
-                    if idx - lastLabelIdx >= 3 {
-                        labels.append(Self.monthFormatter.string(from: first.date))
-                        lastLabelIdx = idx
-                    } else {
-                        labels.append(nil)
-                    }
-                } else {
-                    labels.append(nil)
-                }
-            } else {
-                labels.append(nil)
-            }
-        }
-        return labels
     }
 
     private func cellColor(for stat: StatsStore.DayStat?) -> Color {
