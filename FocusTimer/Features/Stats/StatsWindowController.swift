@@ -20,7 +20,7 @@ final class StatsWindowController {
                          defer: false)
         w.title = "Stats"
         w.titlebarAppearsTransparent = true
-        w.minSize = NSSize(width: 880, height: 520)
+        w.minSize = NSSize(width: 640, height: 520)
         w.isReleasedWhenClosed = false
         w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         let host = NSHostingView(rootView: StatsView())

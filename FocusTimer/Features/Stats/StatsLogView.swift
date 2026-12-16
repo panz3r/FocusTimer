@@ -76,14 +76,6 @@ struct StatsLogCard: View {
                 .foregroundStyle(.secondary)
                 .frame(width: 64, alignment: .leading)
 
-            Text(entry.taskLabel.isEmpty ? "—" : entry.taskLabel)
-                .font(.callout)
-                .foregroundStyle(entry.taskLabel.isEmpty ? .tertiary : .primary)
-                .lineLimit(1)
-                .truncationMode(.tail)
-
-            Spacer()
-
             // Schedule snapshot — which strategy produced this session
             Text(entry.effectiveScheduleName)
                 .font(.caption2)
@@ -91,6 +83,14 @@ struct StatsLogCard: View {
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
                 .background(Capsule().fill(Color.secondary.opacity(0.12)))
+
+            Text(entry.taskLabel.isEmpty ? "—" : entry.taskLabel)
+                .font(.callout)
+                .foregroundStyle(entry.taskLabel.isEmpty ? .tertiary : .primary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+
+            Spacer()
 
             // Duration + overtime: "52:00 + 5:00" when the session ran
             // past its planned end; plain "52:00" otherwise.

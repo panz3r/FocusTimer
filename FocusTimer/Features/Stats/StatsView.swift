@@ -7,6 +7,7 @@ import SwiftUI
 struct StatsView: View {
     @ObservedObject private var statsStore = StatsStore.shared
     @State private var period: Period = .fourWeeks
+    @State private var detailWidth: CGFloat = 0
 
     /// The stats window's view range. Raw value = day count.
     enum Period: Int, CaseIterable, Identifiable {
@@ -56,21 +57,7 @@ struct StatsView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 16) {
                     StatsSummaryRow(range: range)
-                    // One Grid per row: pairs render at coherent heights,
-                    // while the lazy stack defers below-fold rows until
-                    // scrolled into view.
-                    Grid(horizontalSpacing: 16, verticalSpacing: 16) {
-                        GridRow {
-                            StatsActivityCard(range: range)
-                            StatsFocusTimeCard(range: range)
-                        }
-                    }
-                    Grid(horizontalSpacing: 16, verticalSpacing: 16) {
-                        GridRow {
-                            StatsPatternsCard(range: range)
-                            StatsOvertimeCard(range: range)
-                        }
-                    }
+                    statsModuleArea
                     StatsLogCard(range: range)
                 }
                 .padding(16)
@@ -78,6 +65,7 @@ struct StatsView: View {
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
         }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
@@ -89,6 +77,35 @@ struct StatsView: View {
                     Image(systemName: "square.and.arrow.up")
                 }
                 .help("Export…")
+            }
+        }
+    }
+
+    // MARK: - Chart card rows
+
+    /// Pairs above the single-column floor, stacked below it — cards never
+    /// squash. Each Grid keeps its pair at coherent heights.
+    @ViewBuilder
+    private var statsModuleArea: some View {
+        if detailWidth >= 560 {
+            Grid(horizontalSpacing: 16, verticalSpacing: 16) {
+                GridRow {
+                    StatsActivityCard(range: range)
+                    StatsFocusTimeCard(range: range)
+                }
+            }
+            Grid(horizontalSpacing: 16, verticalSpacing: 16) {
+                GridRow {
+                    StatsPatternsCard(range: range)
+                    StatsOvertimeCard(range: range)
+                }
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 16) {
+                StatsActivityCard(range: range)
+                StatsFocusTimeCard(range: range)
+                StatsPatternsCard(range: range)
+                StatsOvertimeCard(range: range)
             }
         }
     }

@@ -49,7 +49,9 @@ struct StatsHeatmap: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        // Cells are fixed-size, so the centered block hugs the grid
+        // instead of hugging the card's left edge.
+        VStack(alignment: .center, spacing: 6) {
             // Weekday labels row (columns Mon..Sun)
             HStack(alignment: .top, spacing: cellGap) {
                 Color.clear.frame(width: rowLabelWidth)
@@ -81,7 +83,6 @@ struct StatsHeatmap: View {
 
             // Legend
             HStack(spacing: 6) {
-                Spacer()
                 Text("Less")
                     .font(.system(size: 9))
                     .foregroundStyle(.tertiary)
@@ -259,8 +260,9 @@ struct StatsFocusTimeCard: View {
         StatsCard(title: "Focus Time", icon: "clock") {
             VStack(alignment: .leading, spacing: 12) {
                 StatsHeatmap(range: range, metric: .focusTime)
-                HStack(spacing: 16) {
+                HStack {
                     statsCaption("Total focus", StatsFormatting.hours(totalFocusMinutes))
+                    Spacer()
                     statsCaption("best day", bestDayFocus)
                 }
             }
