@@ -127,7 +127,7 @@ struct ModernSettingsView: View {
                 }
             }
             .listStyle(.sidebar)
-            .navigationSplitViewColumnWidth(min: 320, ideal: 340, max: 380)
+            .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 220)
             .safeAreaInset(edge: .bottom) {
                 Text("Version \(appVersion)")
                     .font(.caption2)
