@@ -363,55 +363,62 @@ struct TimerControlsRow: View {
     private var color: Color { engine.currentStep.kind.defaultColor }
 
     var body: some View {
-        if engine.isOvertime {
-            // Overtime controls: Done/Next replace Start/Skip —
-            // both record planned + overtime; Reset keeps its
-            // abort-without-recording semantics.
-            HStack(spacing: spacing) {
-                Button("Reset") { engine.reset() }
-                    .buttonStyle(.bordered)
+        // The timer's primary controls — Apple's "most important
+        // functional element" — in one glass container so adjacent
+        // buttons blend their glass (Phase 3, Liquid Glass plan).
+        GlassEffectContainer(spacing: spacing) {
+            if engine.isOvertime {
+                // Overtime controls: Done/Next replace Start/Skip —
+                // both record planned + overtime; Reset keeps its
+                // abort-without-recording semantics.
+                HStack(spacing: spacing) {
+                    Button("Reset") { engine.reset() }
+                        .buttonStyle(.glass)
+                        .controlSize(controlSize)
+
+                    Button {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { engine.done() }
+                    } label: {
+                        Text("Done")
+                            .frame(minWidth: minWidth)
+                            .foregroundStyle(.white)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(.purple)
                     .controlSize(controlSize)
 
-                Button {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { engine.done() }
-                } label: {
-                    Text("Done")
-                        .frame(minWidth: minWidth)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.purple)
-                .controlSize(controlSize)
-
-                Button {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { engine.next() }
-                } label: {
-                    Text("Next")
-                        .frame(minWidth: minWidth)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(controlSize)
-            }
-        } else {
-            HStack(spacing: spacing) {
-                Button("Reset") { engine.reset() }
-                    .buttonStyle(.bordered)
+                    Button {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { engine.next() }
+                    } label: {
+                        Text("Next")
+                            .frame(minWidth: minWidth)
+                    }
+                    .buttonStyle(.glass)
                     .controlSize(controlSize)
-
-                Button {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { engine.toggleTimer() }
-                } label: {
-                    Text(engine.isRunning ? "Pause" : "Start")
-                        .frame(minWidth: minWidth)
-                        .contentTransition(.interpolate)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(color)
-                .controlSize(controlSize)
-                .animation(.easeInOut(duration: 0.2), value: color)
+            } else {
+                HStack(spacing: spacing) {
+                    Button("Reset") { engine.reset() }
+                        .buttonStyle(.glass)
+                        .controlSize(controlSize)
 
-                Button("Skip") { engine.skip() }
-                    .buttonStyle(.bordered)
+                    Button {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { engine.toggleTimer() }
+                    } label: {
+                        Text(engine.isRunning ? "Pause" : "Start")
+                            .frame(minWidth: minWidth)
+                            .contentTransition(.interpolate)
+                            .foregroundStyle(.white)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(color)
                     .controlSize(controlSize)
+                    .animation(.easeInOut(duration: 0.2), value: color)
+
+                    Button("Skip") { engine.skip() }
+                        .buttonStyle(.glass)
+                        .controlSize(controlSize)
+                }
             }
         }
     }
