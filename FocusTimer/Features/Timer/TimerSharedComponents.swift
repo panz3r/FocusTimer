@@ -501,7 +501,7 @@ struct UpdateBannersView: View {
     @ObservedObject var autoUpdater: AutoUpdater
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 10) {
             if let ver = updater.availableVersion { updateBanner(ver) }
             if let inc = updater.incompatibleUpdate { incompatibleBanner(inc) }
             if case .failed(let msg) = autoUpdater.phase { errorBanner(msg) }
@@ -527,10 +527,9 @@ struct UpdateBannersView: View {
                 .font(.caption2)
         }
         .foregroundStyle(.secondary)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 6)
-        .background(Color.secondary.opacity(0.15))
-        .clipShape(RoundedRectangle(cornerRadius: 7))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func updateBanner(_ ver: String) -> some View {
@@ -550,30 +549,24 @@ struct UpdateBannersView: View {
                         Image(systemName: "arrow.down.circle")
                         Text("v\(ver) available — Update Now")
                     }
-                    .font(.caption2)
-                    .foregroundStyle(.white.opacity(0.85))
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-                    .background(Color.blue.opacity(0.75))
-                    .clipShape(RoundedRectangle(cornerRadius: 7))
                 }
                 .buttonStyle(.plain)
 
             case .downloading(let p):
-                VStack(spacing: 3) {
+                VStack(spacing: 4) {
                     Text("Downloading… \(Int(p * 100))%")
                         .font(.caption2)
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(.white)
                     GeometryReader { geo in
                         Capsule().fill(Color.white.opacity(0.35)).frame(height: 3)
                         Capsule().fill(Color.white).frame(width: geo.size.width * p, height: 3)
                     }
                     .frame(height: 3)
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(Color.blue.opacity(0.75))
-                .clipShape(RoundedRectangle(cornerRadius: 7))
+                .frame(maxWidth: .infinity)
 
             case .installing:
                 HStack(spacing: 5) {
@@ -581,16 +574,16 @@ struct UpdateBannersView: View {
                     Text("Installing…")
                 }
                 .font(.caption2)
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
-                .background(Color.blue.opacity(0.75))
-                .clipShape(RoundedRectangle(cornerRadius: 7))
 
             case .failed:
                 EmptyView()
             }
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .glassEffect(.regular.tint(.blue), in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func errorBanner(_ msg: String) -> some View {
@@ -606,10 +599,9 @@ struct UpdateBannersView: View {
             .font(.caption2.weight(.bold))
         }
         .font(.caption2)
-        .foregroundStyle(.white.opacity(0.9))
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(Color.red.opacity(0.75))
-        .clipShape(RoundedRectangle(cornerRadius: 7))
+        .foregroundStyle(.white)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .glassEffect(.regular.tint(.red), in: RoundedRectangle(cornerRadius: 12))
     }
 }
