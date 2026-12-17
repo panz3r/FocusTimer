@@ -12,6 +12,9 @@ struct StatsHeatmap: View {
     let range: Int
     let metric: StatsHeatmapMetric
     @ObservedObject private var statsStore = StatsStore.shared
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private var highContrast: Bool { contrast == .increased }
 
     private let cellGap: CGFloat = 3
     private let rowLabelWidth: CGFloat = 34
@@ -145,46 +148,44 @@ struct StatsHeatmap: View {
         return columns
     }
 
+    /// Heat intensity ramp; stronger steps under Increase Contrast.
+    private var ramp: [Double] {
+        highContrast ? [0.25, 0.5, 0.75, 0.9, 1.0] : [0.1, 0.3, 0.55, 0.75, 1.0]
+    }
+
     private func cellColor(for stat: StatsStore.DayStat?) -> Color {
         guard let stat = stat else { return .clear }
+        let o = ramp
+        let tint = metric == .sessions ? Color.red : Color.blue
         switch metric {
         case .sessions:
             switch stat.sessions {
-            case 0:      return Color.secondary.opacity(0.1)
-            case 1:      return Color.red.opacity(0.3)
-            case 2...3:  return Color.red.opacity(0.55)
-            case 4...5:  return Color.red.opacity(0.75)
-            default:     return Color.red
+            case 0:      return Color.secondary.opacity(o[0])
+            case 1:      return tint.opacity(o[1])
+            case 2...3:  return tint.opacity(o[2])
+            case 4...5:  return tint.opacity(o[3])
+            default:     return tint.opacity(o[4])
             }
         case .focusTime:
             switch stat.focusMinutes {
-            case 0:       return Color.secondary.opacity(0.1)
-            case 1..<25:  return Color.blue.opacity(0.3)
-            case 25..<50: return Color.blue.opacity(0.55)
-            case 50..<90: return Color.blue.opacity(0.75)
-            default:      return Color.blue
+            case 0:       return Color.secondary.opacity(o[0])
+            case 1..<25:  return tint.opacity(o[1])
+            case 25..<50: return tint.opacity(o[2])
+            case 50..<90: return tint.opacity(o[3])
+            default:      return tint.opacity(o[4])
             }
         }
     }
 
     private func legendColor(_ level: Int) -> Color {
-        switch metric {
-        case .sessions:
-            switch level {
-            case 0:  return Color.secondary.opacity(0.1)
-            case 1:  return Color.red.opacity(0.3)
-            case 3:  return Color.red.opacity(0.55)
-            case 5:  return Color.red.opacity(0.75)
-            default: return Color.red
-            }
-        case .focusTime:
-            switch level {
-            case 0:  return Color.secondary.opacity(0.1)
-            case 1:  return Color.blue.opacity(0.3)
-            case 3:  return Color.blue.opacity(0.55)
-            case 5:  return Color.blue.opacity(0.75)
-            default: return Color.blue
-            }
+        let o = ramp
+        let tint = metric == .sessions ? Color.red : Color.blue
+        switch level {
+        case 0:  return Color.secondary.opacity(o[0])
+        case 1:  return tint.opacity(o[1])
+        case 3:  return tint.opacity(o[2])
+        case 5:  return tint.opacity(o[3])
+        default: return tint.opacity(o[4])
         }
     }
 

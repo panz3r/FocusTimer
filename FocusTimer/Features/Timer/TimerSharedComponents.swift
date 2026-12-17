@@ -165,6 +165,7 @@ struct TimerRingView: View {
     @State private var glowOpacity: Double
     @State private var ringTapCount = 0
     @State private var secretActive = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(engine: SessionEngine, size: CGFloat, trackWidth: CGFloat, glowWidth: CGFloat,
          blurRadius: CGFloat, timeFontSize: CGFloat, statusFont: Font,
@@ -195,14 +196,14 @@ struct TimerRingView: View {
                 .frame(width: size, height: size)
                 .rotationEffect(.degrees(-90))
                 .blur(radius: blurRadius)
-                .animation(.linear(duration: 0.9), value: engine.progress)
+                .animation(reduceMotion ? nil : .linear(duration: 0.9), value: engine.progress)
 
             Circle()
                 .trim(from: 0, to: engine.progress)
                 .stroke(color, style: StrokeStyle(lineWidth: trackWidth, lineCap: .round))
                 .frame(width: size, height: size)
                 .rotationEffect(.degrees(-90))
-                .animation(.linear(duration: 0.9), value: engine.progress)
+                .animation(reduceMotion ? nil : .linear(duration: 0.9), value: engine.progress)
 
             // Overtime overlay: purple ring filling with the
             // overtime's own progress while the base ring stays full.
@@ -212,7 +213,7 @@ struct TimerRingView: View {
                     .stroke(.purple, style: StrokeStyle(lineWidth: trackWidth, lineCap: .round))
                     .frame(width: size, height: size)
                     .rotationEffect(.degrees(-90))
-                    .animation(.linear(duration: 0.9), value: engine.overtimeProgress)
+                    .animation(reduceMotion ? nil : .linear(duration: 0.9), value: engine.overtimeProgress)
             }
 
             VStack(spacing: 6) {
@@ -227,7 +228,7 @@ struct TimerRingView: View {
                 Text(engine.isOvertime ? engine.overtimeFormatted : engine.formattedTime)
                     .font(.system(size: timeFontSize, weight: .thin, design: .monospaced))
                     .contentTransition(.numericText(countsDown: !engine.isOvertime))
-                    .animation(.spring(response: 0.25, dampingFraction: 0.9),
+                    .animation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.9),
                                value: engine.isOvertime ? engine.overtimeFormatted : engine.formattedTime)
 
                 Text(statusLabel)
@@ -241,8 +242,13 @@ struct TimerRingView: View {
         // Pulse the glow while running
         .onChange(of: engine.isRunning) { _, running in
             if running {
-                withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) {
+                if reduceMotion {
+                    // Reduce Motion: static glow, no repeating pulse.
                     glowOpacity = 0.45
+                } else {
+                    withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) {
+                        glowOpacity = 0.45
+                    }
                 }
             } else {
                 withAnimation(.easeOut(duration: 0.4)) { glowOpacity = 0.0 }
@@ -287,6 +293,9 @@ struct StepDotsRow: View {
 
     private var color: Color { schedule.steps.first?.kind.defaultColor ?? .red }
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
+
     var body: some View {
         Group {
             if let cadence = schedule.insertedLongBreakEvery, schedule.hasLongBreak {
@@ -294,10 +303,10 @@ struct StepDotsRow: View {
                     ForEach(0..<cadence, id: \.self) { i in
                         let filled = i < (completedWorkSteps % cadence)
                         Circle()
-                            .fill(filled ? color : Color.secondary.opacity(0.25))
+                            .fill(filled ? color : Color.secondary.opacity(contrast == .increased ? 0.45 : 0.25))
                             .frame(width: dotSize, height: dotSize)
                             .scaleEffect(filled ? 1.25 : 1.0)
-                            .animation(.spring(response: 0.3, dampingFraction: 0.5), value: filled)
+                            .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.5), value: filled)
                     }
                 }
             }
@@ -359,6 +368,7 @@ struct TimerControlsRow: View {
     var spacing: CGFloat = 14
     var controlSize: ControlSize = .regular
     var minWidth: CGFloat = 56
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var color: Color { engine.currentStep.kind.defaultColor }
 
@@ -377,7 +387,7 @@ struct TimerControlsRow: View {
                         .controlSize(controlSize)
 
                     Button {
-                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { engine.done() }
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.7)) { engine.done() }
                     } label: {
                         Text("Done")
                             .frame(minWidth: minWidth)
@@ -388,7 +398,7 @@ struct TimerControlsRow: View {
                     .controlSize(controlSize)
 
                     Button {
-                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { engine.next() }
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.7)) { engine.next() }
                     } label: {
                         Text("Next")
                             .frame(minWidth: minWidth)
@@ -403,7 +413,7 @@ struct TimerControlsRow: View {
                         .controlSize(controlSize)
 
                     Button {
-                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { engine.toggleTimer() }
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.7)) { engine.toggleTimer() }
                     } label: {
                         Text(engine.isRunning ? "Pause" : "Start")
                             .frame(minWidth: minWidth)
