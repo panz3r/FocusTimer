@@ -12,9 +12,8 @@ import SwiftUI
 /// - The window title stays VISIBLE (default): with `.navigation`
 ///   toolbar items macOS renders [traffic][items][title] — the toggle
 ///   before the title, the standard sidebar-window header
-/// - The sidebar toggle is OURS (a custom `.navigation` item): SwiftUI
-///   adds its own only to windows it creates, and `.toolbar(removing:)`
-///   must sit on the sidebar column's content to work at all
+/// - The sidebar toggle is the NATIVE one: leave it in and the bridged
+///   titlebar provides it (proven in the Stats window)
 /// - `.fullSizeContentView` + transparent titlebar: the sidebar runs
 ///   behind the traffic lights (the modern Settings look)
 /// - Resizable with a floor + frame autosave: panes scroll, the window
@@ -110,7 +109,6 @@ struct ModernSettingsView: View {
 
     @State private var history: [Tab] = [.general]
     @State private var historyIndex = 0
-    @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
     private var tab: Tab { history[historyIndex] }
 
@@ -121,7 +119,7 @@ struct ModernSettingsView: View {
     }
 
     var body: some View {
-        NavigationSplitView(columnVisibility: $columnVisibility) {
+        NavigationSplitView {
             List(selection: Binding(get: { tab }, set: { pick($0) })) {
                 ForEach(Tab.allCases) { item in
                     Label(item.localizedName, systemImage: item.icon)
@@ -130,7 +128,6 @@ struct ModernSettingsView: View {
             }
             .listStyle(.sidebar)
             .navigationSplitViewColumnWidth(min: 320, ideal: 340, max: 380)
-            .toolbar(removing: .sidebarToggle)
             .safeAreaInset(edge: .bottom) {
                 Text("Version \(appVersion)")
                     .font(.caption2)
@@ -151,17 +148,9 @@ struct ModernSettingsView: View {
         // The window title = the current tab (bridged to the AppKit
         // titlebar), like Xcode's per-pane settings titles.
         .navigationTitle(tab.localizedName)
-        // Header: our own .navigation toggle (the auto one is removed on
-        // the sidebar above) and the window title — visible, AppKit-side
-        // — rendering after it: [traffic][toggle][title].
+        // Header: the native sidebar toggle and the window title —
+        // visible, AppKit-side — rendering after it: [traffic][toggle][title].
         .toolbar {
-            ToolbarItem(placement: .navigation) {
-                Button {
-                    columnVisibility = columnVisibility == .all ? .detailOnly : .all
-                } label: {
-                    Image(systemName: "sidebar.left")
-                }
-            }
             ToolbarItemGroup(placement: .navigation) {
                 Button {
                     guard historyIndex > 0 else { return }
