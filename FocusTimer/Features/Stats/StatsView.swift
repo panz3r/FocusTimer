@@ -6,7 +6,7 @@ import SwiftUI
 /// sidebar toggle + export only.
 struct StatsView: View {
     @ObservedObject private var statsStore = StatsStore.shared
-    @State private var period: Period = .fourWeeks
+    @State private var period: Period = .oneWeek
     @State private var detailWidth: CGFloat = 0
 
     /// The stats window's view range. Raw value = day count.
