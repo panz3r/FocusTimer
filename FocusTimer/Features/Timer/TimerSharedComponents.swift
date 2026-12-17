@@ -438,7 +438,7 @@ struct TimerControlsRow: View {
 
 struct GoalFooterView: View {
     @ObservedObject var engine: SessionEngine
-    var showsQuitButton = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var color: Color { engine.currentStep.kind.defaultColor }
 
@@ -447,35 +447,26 @@ struct GoalFooterView: View {
         let goal    = engine.dailyGoal
         let reached = done >= goal
 
-        return VStack(spacing: 6) {
+        return VStack(spacing: 8) {
             HStack {
                 Image(systemName: reached ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(reached ? .green : color)
                     .font(.caption)
 
                 // Unit-aware: sessions or total focus minutes
-                // (overtime included — the 2.1.0 semantics).
+                // (overtime included).
                 if engine.currentSchedule.goalUnit == .focusMinutes {
                     Text(reached ? "Goal reached · \(goal) min" : "\(done) of \(goal) min today")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .contentTransition(.numericText())
-                        .animation(.spring(response: 0.4), value: done)
+                        .animation(reduceMotion ? nil : .spring(response: 0.4), value: done)
                 } else {
                     Text(reached ? "Goal reached · \(done) sessions" : "\(done) of \(goal) sessions today")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .contentTransition(.numericText())
-                        .animation(.spring(response: 0.4), value: done)
-                }
-
-                Spacer()
-
-                if showsQuitButton {
-                    Button("Quit") { NSApplication.shared.terminate(nil) }
-                        .buttonStyle(.plain)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .animation(reduceMotion ? nil : .spring(response: 0.4), value: done)
                 }
             }
 
@@ -490,11 +481,16 @@ struct GoalFooterView: View {
                             width: min(geo.size.width * CGFloat(done) / CGFloat(max(goal, 1)), geo.size.width),
                             height: 3
                         )
-                        .animation(.spring(response: 0.5, dampingFraction: 0.8), value: done)
+                        .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.8), value: done)
                 }
             }
             .frame(height: 3)
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        // The day's goal as a glass card at the popover's bottom
+        // (the Phase 3 language) — the old hairline divider is gone.
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -510,6 +506,16 @@ struct UpdateBannersView: View {
             if let inc = updater.incompatibleUpdate { incompatibleBanner(inc) }
             if case .failed(let msg) = autoUpdater.phase { errorBanner(msg) }
         }
+    }
+
+    /// Whether any banner would render — the popover keeps the view out
+    /// of the layout entirely when idle (a zero-height child still earns
+    /// double VStack spacing above and below).
+    static func hasContent(updater: UpdateChecker, autoUpdater: AutoUpdater) -> Bool {
+        if updater.availableVersion != nil { return true }
+        if updater.incompatibleUpdate != nil { return true }
+        if case .failed = autoUpdater.phase { return true }
+        return false
     }
 
     /// OS-incompatible update: informational only — no install

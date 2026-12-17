@@ -48,11 +48,11 @@ struct ContentView: View {
 
             TimerControlsRow(engine: engine, spacing: 14, minWidth: 56)
 
-            UpdateBannersView(updater: updater, autoUpdater: updaterW)
+            if UpdateBannersView.hasContent(updater: updater, autoUpdater: updaterW) {
+                UpdateBannersView(updater: updater, autoUpdater: updaterW)
+            }
 
-            Divider()
-
-            GoalFooterView(engine: engine, showsQuitButton: true)
+            GoalFooterView(engine: engine)
         }
         .padding(24)
         .frame(width: 300)
