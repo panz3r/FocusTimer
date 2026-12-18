@@ -375,7 +375,7 @@ struct TimerControlsRow: View {
     var body: some View {
         // The timer's primary controls — Apple's "most important
         // functional element" — in one glass container so adjacent
-        // buttons blend their glass (Phase 3, Liquid Glass plan).
+        // buttons blend their glass.
         GlassEffectContainer(spacing: spacing) {
             if engine.isOvertime {
                 // Overtime controls: Done/Next replace Start/Skip —
@@ -488,8 +488,7 @@ struct GoalFooterView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        // The day's goal as a glass card at the popover's bottom
-        // (the Phase 3 language) — the old hairline divider is gone.
+        // The day's goal as a glass card at the popover's bottom.
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 12))
     }
 }

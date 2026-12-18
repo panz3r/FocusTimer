@@ -2,8 +2,7 @@ import SwiftUI
 
 /// Weather-style module card: a small uppercase title INSIDE the card
 /// (optional leading icon, optional trailing accessory), then the
-/// content. The stats window's card language — material background,
-/// never `.glassEffect` (reserved for interactive controls).
+/// content — the stats window's card language, in Liquid Glass.
 struct StatsCard<Accessory: View, Content: View>: View {
     let title: LocalizedStringKey
     let icon: String?

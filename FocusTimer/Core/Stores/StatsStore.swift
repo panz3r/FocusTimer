@@ -262,8 +262,8 @@ final class StatsStore: ObservableObject {
     }
 
     /// Day key for "now" in the store's canonical format. Exposed so
-    /// TimerViewModel can detect day rollover without reaching
-    /// into private store state.
+    /// SessionEngine can detect day rollover without reaching into
+    /// private store state.
     static var todayKey: String { key(for: Date()) }
 
     private func key(for date: Date) -> String {

@@ -103,7 +103,7 @@ final class SessionEngine: ObservableObject {
     /// boundary (advance()) — the schedule restarts at its first step.
     private var pendingDayReset = false
 
-    // day-rollover tracking. Seeded at init; compared against
+    // Day-rollover tracking. Seeded at init; compared against
     // StatsStore.todayKey on a 60-second poll so "today" counters re-sync
     // when the calendar date changes while the app is open.
     private var lastSyncedDayKey: String = StatsStore.todayKey

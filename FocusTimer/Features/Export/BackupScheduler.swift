@@ -34,8 +34,8 @@ final class BackupScheduler {
         timer = nil
     }
 
-    /// Called from TimerViewModel setting didSets so the timer tracks the
-    /// enabled state without callers caring which flag changed.
+    /// Called from AppSettings's setting didSets so the scheduler tracks
+    /// the enabled state without callers caring which flag changed.
     func restartIfNeeded() {
         isEnabled ? start() : stop()
     }

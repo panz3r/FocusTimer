@@ -235,7 +235,7 @@ enum SessionExport {
 
     // MARK: Panels (shared by Settings and Stats)
 
-    /// Default filename per format, matching the plan's examples.
+    /// Default filename per format.
     private static func defaultFileName(for format: ExportFormat) -> String {
         switch format {
         case .jsonBackup: return "FocusTimer-backup-\(fileStamp).json"

@@ -3,7 +3,7 @@ import Foundation
 /// SocialProvider implementation for a plain user-configured HTTP backend
 /// (a Cloudflare Worker, Pipedream/n8n flow, or any small server).
 ///
-/// Contract (documented in the plan and in the Settings UI):
+/// Contract:
 ///   POST {baseURL}/today    body: TodayStats (JSON, ISO-8601 dates)
 ///   POST {baseURL}/friends  body: {"usernames": ["a","b", …]}
 ///                           → [FriendStats]

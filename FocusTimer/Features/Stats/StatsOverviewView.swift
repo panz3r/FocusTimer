@@ -6,7 +6,7 @@ enum StatsHeatmapMetric {
     case focusTime
 }
 
-/// The adaptive 16-week heatmap: cells exact-fit the measured width
+/// The adaptive period heatmap: cells exact-fit the measured width
 /// (clamped 12–24pt), colored by the card's metric.
 struct StatsHeatmap: View {
     let range: Int
@@ -111,8 +111,8 @@ struct StatsHeatmap: View {
     }
 
     /// Builds Monday-aligned week columns covering the last `days` days —
-    /// the same filter the other cards use (never more than a month back
-    /// for now). Days outside the range render empty (partial first week).
+    /// the same filter the other cards use. Days outside the range render
+    /// empty (partial first week).
     private func buildHeatmap(days n: Int) -> [[StatsStore.DayStat?]] {
         let cal = Calendar.current
         let today = cal.startOfDay(for: Date())

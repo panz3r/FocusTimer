@@ -13,7 +13,7 @@ import SwiftUI
 ///   toolbar items macOS renders [traffic][items][title] — the toggle
 ///   before the title, the standard sidebar-window header
 /// - The sidebar toggle is the NATIVE one: leave it in and the bridged
-///   titlebar provides it (proven in the Stats window)
+///   titlebar provides it (as in the Stats window)
 /// - `.fullSizeContentView` + transparent titlebar: the sidebar runs
 ///   behind the traffic lights (the modern Settings look)
 /// - Resizable with a floor + frame autosave: panes scroll, the window
