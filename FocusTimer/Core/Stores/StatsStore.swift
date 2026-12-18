@@ -4,7 +4,7 @@ private struct DayRecord: Codable {
     var sessions: Int = 0
     var focusMinutes: Int = 0
     /// Overtime breakdown (minutes past the planned work-step end) — zero
-    /// for all history; the field postdates 2.1.0. `focusMinutes` stays
+    /// for entries recorded before the field existed. `focusMinutes` stays
     /// TOTAL (planned + overtime) so daily goals read honestly.
     var overtimeMinutes: Int = 0
 
@@ -113,13 +113,13 @@ final class StatsStore: ObservableObject {
         let durationMinutes: Int
         let taskLabel: String
         /// Active schedule step label; nil for entries recorded before
-        /// schedules exist (Area 4). Optional so old stores and backups decode.
+        /// schedules exist. Optional so old stores and backups decode.
         var stepLabel: String? = nil
         /// Name snapshot of the schedule the session ran under, captured at
         /// record time (stays accurate across schedule renames/deletes).
         /// nil for legacy entries — they ran under the default schedule.
         var scheduleName: String? = nil
-        /// Minutes past the planned end (overtime mode, 2.1.0); nil/0 for
+        /// Minutes past the planned end (overtime mode); nil/0 for
         /// legacy entries. `durationMinutes` stays the PLANNED value.
         var overtimeMinutes: Int? = nil
 
@@ -168,7 +168,7 @@ final class StatsStore: ObservableObject {
 
         let entry = SessionEntry(timestamp: Date(), durationMinutes: durationMinutes, taskLabel: taskLabel, stepLabel: stepLabel, scheduleName: scheduleName, overtimeMinutes: overtimeMinutes > 0 ? overtimeMinutes : nil)
         sessionLog.append(entry)
-        // Area 1: no in-memory cap — the store is the source of truth.
+        // No in-memory cap — the store is the source of truth.
         persistLog()
         persist()
 
@@ -191,7 +191,7 @@ final class StatsStore: ObservableObject {
 
     private var todayKey: String { Self.todayKey }
 
-    // MARK: - Export / import (Area 1)
+    // MARK: - Export / import
 
     struct DaySnapshot: Codable {
         var sessions: Int
@@ -230,7 +230,7 @@ final class StatsStore: ObservableObject {
         dayStats(for: key(for: date))
     }
 
-    /// Merge-import (Area 1): per-day max-of, log union by id. Idempotent —
+    /// Merge-import: per-day max-of, log union by id. Idempotent —
     /// importing the same backup twice is a no-op the second time.
     /// Milestones are deliberately not re-checked here; they fire on live
     /// sessions only.
@@ -262,8 +262,8 @@ final class StatsStore: ObservableObject {
     }
 
     /// Day key for "now" in the store's canonical format. Exposed so
-    /// TimerViewModel can detect day rollover (Item 0) without reaching
-    /// into private store state.
+    /// SessionEngine can detect day rollover without reaching into
+    /// private store state.
     static var todayKey: String { key(for: Date()) }
 
     private func key(for date: Date) -> String {

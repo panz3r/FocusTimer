@@ -2,7 +2,7 @@ import Testing
 import Foundation
 @testable import FocusTimer
 
-/// Areas 1 & 4: StatsStore merge semantics + session recording.
+/// StatsStore merge semantics + session recording.
 @Suite("Stats Store Merge & Recording")
 struct StatsStoreMergeTests {
 

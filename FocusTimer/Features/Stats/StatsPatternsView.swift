@@ -1,9 +1,9 @@
 import SwiftUI
 import Charts
 
-/// Patterns tab: the time-of-day distribution of completed sessions, with
-/// the peak hour highlighted.
-struct StatsPatternsView: View {
+/// Patterns card: the time-of-day distribution of completed sessions,
+/// with the peak hour highlighted.
+struct StatsPatternsCard: View {
     let range: Int
     @ObservedObject private var statsStore = StatsStore.shared
 
@@ -26,24 +26,13 @@ struct StatsPatternsView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            let entries = StatsStore.shared.recentEntries(days: range)
-            if entries.isEmpty {
-                VStack(spacing: 8) {
-                    Image(systemName: "clock.badge.questionmark")
-                        .font(.system(size: 32))
-                        .foregroundStyle(.tertiary)
-                    Text("No sessions in this range")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                    Text("Complete work sessions to see your peak hours.")
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 48)
+        StatsCard(title: "Patterns", icon: "chart.bar") {
+            if hourData.allSatisfy({ $0.count == 0 }) {
+                statsEmptyState(icon: "clock.badge.questionmark",
+                                title: "No sessions in this range",
+                                caption: "Complete work sessions to see your peak hours.")
             } else {
-                VStack(spacing: 20) {
+                VStack(alignment: .leading, spacing: 12) {
                     if let peak = peakHour {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
@@ -101,70 +90,8 @@ struct StatsPatternsView: View {
                     .frame(height: 180)
                     .animation(.easeInOut(duration: 0.3), value: range)
                 }
-                .padding(24)
-                Divider()
-                overtimeSection
-                Divider()
-                StatsFooterView(
-                    data: StatsStore.shared.history(days: range),
-                    range: range
-                )
             }
         }
-    }
-
-    // MARK: - Overtime (2.1.0)
-
-    private var overtimeData: [StatsStore.DayStat] {
-        StatsStore.shared.history(days: range).filter { $0.overtimeMinutes > 0 }
-    }
-
-    private var overtimeSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Overtime")
-                .font(.headline)
-            if overtimeData.isEmpty {
-                Text("No overtime in this range — every session ended on time.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                Chart(overtimeData) { day in
-                    BarMark(
-                        x: .value("Day", day.date, unit: .day),
-                        y: .value("Overtime", day.overtimeMinutes)
-                    )
-                    .foregroundStyle(.purple.opacity(0.75))
-                    .cornerRadius(2)
-                }
-                .chartXAxis {
-                    AxisMarks(values: .stride(by: .day)) { val in
-                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
-                            .foregroundStyle(Color.secondary.opacity(0.2))
-                        AxisValueLabel {
-                            if let d = val.as(Date.self) {
-                                Text(d, format: .dateTime.day().month(.abbreviated))
-                                    .font(.caption2).foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                }
-                .chartYAxis {
-                    AxisMarks(position: .leading) { val in
-                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
-                            .foregroundStyle(Color.secondary.opacity(0.2))
-                        AxisValueLabel {
-                            if let v = val.as(Int.self) {
-                                Text("\(v)m").font(.caption2).foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                }
-                .frame(height: 140)
-                .animation(.easeInOut(duration: 0.3), value: range)
-            }
-        }
-        .padding(24)
     }
 
     private enum HourLabelStyle { case short, full }
@@ -184,4 +111,84 @@ struct StatsPatternsView: View {
             }
         }
     }
+}
+
+/// Overtime card: the daily overtime minutes across the range.
+struct StatsOvertimeCard: View {
+    let range: Int
+    @ObservedObject private var statsStore = StatsStore.shared
+
+    private var overtimeData: [StatsStore.DayStat] {
+        StatsStore.shared.history(days: range).filter { $0.overtimeMinutes > 0 }
+    }
+
+    var body: some View {
+        StatsCard(title: "Overtime", icon: "hourglass") {
+            if overtimeData.isEmpty {
+                statsEmptyState(icon: "checkmark.circle",
+                                title: "No overtime in this range — every session ended on time.")
+            } else {
+                VStack(spacing: 12) {
+                    // Pin the chart to the card's bottom: when the Grid
+                    // stretches this card to match Patterns' height, the
+                    // baselines stay aligned.
+                    Spacer(minLength: 0)
+                        Chart(overtimeData) { day in
+                        BarMark(
+                            x: .value("Day", day.date, unit: .day),
+                            y: .value("Overtime", day.overtimeMinutes)
+                        )
+                        .foregroundStyle(.purple.opacity(0.75))
+                        .cornerRadius(2)
+                    }
+                    .chartXAxis {
+                        AxisMarks(values: .stride(by: .day)) { val in
+                            AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                                .foregroundStyle(Color.secondary.opacity(0.2))
+                            AxisValueLabel {
+                                if let d = val.as(Date.self) {
+                                    Text(d, format: .dateTime.day().month(.abbreviated))
+                                        .font(.caption2).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    }
+                    .chartYAxis {
+                        AxisMarks(position: .leading) { val in
+                            AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                                .foregroundStyle(Color.secondary.opacity(0.2))
+                            AxisValueLabel {
+                                if let v = val.as(Int.self) {
+                                    Text("\(v)m").font(.caption2).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    }
+                    .frame(height: 180)
+                    .animation(.easeInOut(duration: 0.3), value: range)
+                }
+            }
+        }
+    }
+}
+
+/// Shared empty-state for the chart cards — 180pt min height so paired
+/// cards keep coherent heights even with no data.
+private func statsEmptyState(icon: String, title: LocalizedStringKey, caption: LocalizedStringKey? = nil) -> some View {
+    VStack(spacing: 8) {
+        Image(systemName: icon)
+            .font(.system(size: 32))
+            .foregroundStyle(.tertiary)
+        Text(title)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+        if let caption {
+            Text(caption)
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+                .multilineTextAlignment(.center)
+        }
+    }
+    .frame(maxWidth: .infinity, minHeight: 180)
 }

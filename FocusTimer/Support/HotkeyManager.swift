@@ -3,9 +3,8 @@ import Combine
 import Foundation
 
 /// Global hotkey registration + the hotkey settings state (labels and
-/// key codes, persisted through didSet). Phase 4: the hotkey settings
-/// moved here from the former TimerViewModel — the Shortcuts pane binds
-/// this manager directly.
+/// key codes, persisted through didSet). The Shortcuts pane binds this
+/// manager directly.
 @MainActor
 final class HotkeyManager: ObservableObject {
     static let shared = HotkeyManager()

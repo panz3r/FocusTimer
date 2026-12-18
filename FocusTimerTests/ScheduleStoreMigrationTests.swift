@@ -2,7 +2,7 @@ import Testing
 import Foundation
 @testable import FocusTimer
 
-/// Area 4: ScheduleStore bootstrap/migration + Schedule's tolerant decoding.
+/// ScheduleStore bootstrap/migration + Schedule's tolerant decoding.
 /// Each test uses a fresh isolated defaults suite.
 @Suite("Schedule Store & Migration")
 @MainActor
@@ -90,7 +90,7 @@ struct ScheduleStoreMigrationTests {
         #expect(only.schedules.count == 1)
     }
 
-    // MARK: - Goal units (2.3.0)
+    // MARK: - Goal units
 
     @Test func goalUnitDecodesTolerantly() {
         let defaults = makeDefaults()
@@ -117,5 +117,24 @@ struct ScheduleStoreMigrationTests {
         let saved = reloaded.schedules.first { $0.id == schedule.id }
         #expect(saved?.goalUnit == .focusMinutes)
         #expect(saved?.dailyGoal == 240)
+    }
+
+    @Test func canonicalShapeNormalizationTrimsExtras() {
+        let defaults = makeDefaults()
+        // A pre-canonical schedule: [work, work, break, work] trims to
+        // [the first work, the first break after it].
+        let weird = #"""
+        [{"id":"AAAAAAAA-BBBB-CCCC-DDDD-000000000001","name":"Weird","steps":[
+            {"id":"AAAAAAAA-BBBB-CCCC-DDDD-000000000011","label":"Focus A","minutes":25,"kind":"work"},
+            {"id":"AAAAAAAA-BBBB-CCCC-DDDD-000000000012","label":"Focus B","minutes":50,"kind":"work"},
+            {"id":"AAAAAAAA-BBBB-CCCC-DDDD-000000000013","label":"Pause","minutes":10,"kind":"break"},
+            {"id":"AAAAAAAA-BBBB-CCCC-DDDD-000000000014","label":"Extra","minutes":15,"kind":"work"}]}]
+        """#.data(using: .utf8)!
+        defaults.set(weird, forKey: "schedules.v1")
+        let reloaded = ScheduleStore(defaults: defaults)
+        let steps = reloaded.schedules[0].steps
+        #expect(steps.count == 2)
+        #expect(steps[0].label == "Focus A" && steps[0].minutes == 25)
+        #expect(steps[1].label == "Pause" && steps[1].minutes == 10)
     }
 }

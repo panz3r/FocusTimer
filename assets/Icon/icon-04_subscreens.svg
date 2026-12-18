@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024">
+  <defs>
+    <style>
+      .cls-1{fill:none;stroke:#cfd4dc;stroke-width:1.5;stroke-dasharray:3 4}
+      .cls-2{font-family:&apos;-apple-system&apos;, sans-serif;font-size:19px;font-weight:600;fill:#9aa0a8;text-anchor:middle}
+      .cls-3{fill:#000000;stroke:#4d535c;stroke-width:3;stroke-linecap:round}
+      .cls-4{fill:#4d535c}
+      .cls-5{fill:none;stroke:#e2e6ec;stroke-width:1.5;stroke-dasharray:3 4}
+      .cls-6{font-family:&apos;-apple-system&apos;, sans-serif;font-size:19px;font-weight:500;fill:#c7ccd2;text-anchor:middle}
+      .cls-7{fill:#000000;stroke:#c5cbd3;stroke-width:2.5;stroke-linecap:round}
+      .cls-8{fill:#c5cbd3}
+    </style>
+    <filter id="filter-1" filterUnits="userSpaceOnUse" x="184" y="125.5" width="656" height="746.5" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="14"/><feOffset dx="0" dy="10" result="shadow"/><feFlood flood-color="#000000" flood-opacity="0.55"/><feComposite in2="shadow" operator="in" result="paint"/><feMerge><feMergeNode in="paint"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <title>Artboard 1</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <g filter="url(#filter-1)">
+      <g id="layer-stopwatch">
+        <g id="layer-sub-screens">
+          <g id="sub-screen-top">
+            <path d="M568 424 C568 454.928 542.928 480 512 480 C481.072 480 456 454.928 456 424 C456 393.072 481.072 368 512 368 C542.928 368 568 393.072 568 424 Z" class="cls-1"/>
+            <text transform="matrix(1 0 0 1 512 388)" x="0" y="0" xml:space="preserve" class="cls-2"><tspan x="0" y="0">30</tspan></text>
+            <text transform="matrix(1 0 0 1 544 414)" x="0" y="0" xml:space="preserve" class="cls-2"><tspan x="0" y="0">05</tspan></text>
+            <text transform="matrix(1 0 0 1 536 450)" x="0" y="0" xml:space="preserve" class="cls-2"><tspan x="0" y="0">10</tspan></text>
+            <text transform="matrix(1 0 0 1 512 464)" x="0" y="0" xml:space="preserve" class="cls-2"><tspan x="0" y="0">15</tspan></text>
+            <text transform="matrix(1 0 0 1 488 450)" x="0" y="0" xml:space="preserve" class="cls-2"><tspan x="0" y="0">20</tspan></text>
+            <text transform="matrix(1 0 0 1 480 414)" x="0" y="0" xml:space="preserve" class="cls-2"><tspan x="0" y="0">25</tspan></text>
+            <line x1="512" y1="430" x2="512" y2="392" class="cls-3"/>
+            <circle cx="512" cy="424" r="4.5" class="cls-4"/>
+          </g>
+          <g id="sub-screen-bottom">
+            <path d="M568 652 C568 682.928 542.928 708 512 708 C481.072 708 456 682.928 456 652 C456 621.072 481.072 596 512 596 C542.928 596 568 621.072 568 652 Z" class="cls-5"/>
+            <text transform="matrix(1 0 0 1 512 616)" x="0" y="0" xml:space="preserve" class="cls-6"><tspan x="0" y="0">60</tspan></text>
+            <text transform="matrix(1 0 0 1 546 646)" x="0" y="0" xml:space="preserve" class="cls-6"><tspan x="0" y="0">15</tspan></text>
+            <text transform="matrix(1 0 0 1 512 688)" x="0" y="0" xml:space="preserve" class="cls-6"><tspan x="0" y="0">30</tspan></text>
+            <text transform="matrix(1 0 0 1 478 646)" x="0" y="0" xml:space="preserve" class="cls-6"><tspan x="0" y="0">45</tspan></text>
+            <line x1="512" y1="658" x2="512" y2="624" class="cls-7"/>
+            <circle cx="512" cy="652" r="4" class="cls-8"/>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

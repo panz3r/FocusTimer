@@ -2,7 +2,7 @@ import Foundation
 
 /// SocialProvider implementation for a Supabase-compatible backend
 /// (Upstream's hosted instance or any self-hosted one). URL and publishable
-/// key come from SocialConfig — nothing is hardcoded (cross-cutting item L).
+/// key come from SocialConfig — nothing is hardcoded.
 ///
 /// Identity: an anonymous per-device account (generated email + UUID
 /// password) created on first use, exactly like the upstream flow. The

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Weekly auto-export (Area 1). Follows the DigestChecker polling pattern:
+/// Weekly auto-export. Follows the DigestChecker polling pattern:
 /// a 30-minute timer checks whether we're inside the export window
 /// (Sunday from 21:00) and whether this week already ran. Polling is
 /// sleep-tolerant — a missed Sunday evening is picked up by any later
@@ -34,8 +34,8 @@ final class BackupScheduler {
         timer = nil
     }
 
-    /// Called from TimerViewModel setting didSets so the timer tracks the
-    /// enabled state without callers caring which flag changed.
+    /// Called from AppSettings's setting didSets so the scheduler tracks
+    /// the enabled state without callers caring which flag changed.
     func restartIfNeeded() {
         isEnabled ? start() : stop()
     }

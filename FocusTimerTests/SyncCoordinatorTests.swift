@@ -2,7 +2,7 @@ import Testing
 import Foundation
 @testable import FocusTimer
 
-/// Area 3: SyncCoordinator convergence + current-session lifecycle,
+/// SyncCoordinator convergence + current-session lifecycle,
 /// verified against an injected temp folder and isolated store/defaults.
 @Suite("Sync Coordinator")
 @MainActor

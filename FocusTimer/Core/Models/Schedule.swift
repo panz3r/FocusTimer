@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Area 4: a data-driven timer schedule replacing the hard-coded Pomodoro
-/// cycle. `steps` rotate in order; `longBreak` (when present) replaces the
-/// next break after every `insertedLongBreakEvery` completed work steps.
+/// A data-driven timer schedule. `steps` rotate in order; `longBreak`
+/// (when present) replaces the next break after every
+/// `insertedLongBreakEvery` completed work steps.
 struct Schedule: Codable, Identifiable, Equatable {
     var id: UUID = UUID()
     var name: String
@@ -10,20 +10,20 @@ struct Schedule: Codable, Identifiable, Equatable {
     var longBreak: Step? = nil
     var insertedLongBreakEvery: Int? = nil
     var repeatMode: RepeatMode = .infinite
-    /// Task label remembered when a non-work step clears it (item I).
+    /// Task label remembered when a non-work step clears it.
     var lastUsedLabel: String? = nil
-    /// Daily goal target for this schedule (work steps only, decision D).
+    /// Daily goal target for this schedule (work steps only).
     var dailyGoal: Int = 8
-    /// The goal's unit (2.3.0): `.sessions` or `.focusMinutes` — the
+    /// The goal's unit: `.sessions` or `.focusMinutes` — the
     /// amount's meaning.
     var goalUnit: GoalUnit = .sessions
     /// Per-schedule opt-in: when the planned end of a work step is reached,
-    /// tracking continues as overtime instead of stopping (2.1.0).
+    /// tracking continues as overtime instead of stopping.
     var overtimeEnabled: Bool = false
 
     var hasLongBreak: Bool { longBreak != nil }
 
-    /// Popover/main-window caption. Cycles count focus blocks: a work
+    /// Popover caption. Cycles count focus blocks: a work
     /// step shows the cycle it opens ("Cycle 4"); a break shows the
     /// cycle it closes ("Cycle 3" after focus 3) — a break never
     /// advances the count. Single-step schedules show the step position.
@@ -35,7 +35,7 @@ struct Schedule: Codable, Identifiable, Equatable {
         return "\(name) · Step \(stepIndex + 1)"
     }
 
-    /// Pure progression engine (Area 4): given the just-completed step and
+    /// Pure progression engine: given the just-completed step and
     /// the running totals, returns the next step — or nil when the schedule
     /// has finished (`.count` cycles played, or `.untilTotalMinutes` budget
     /// reached). Pure so it can be verified headlessly.
@@ -66,13 +66,13 @@ struct Schedule: Codable, Identifiable, Equatable {
             break
         }
 
-        // Long-break upgrade: after every Nth completed work step, the next
-        // break is served as the schedule's long break (legacy parity: the
-        // Nth work session is followed by the long break instead of a short
-        // one). Requires at least one completed work step — 0 % N == 0 must
-        // not upgrade before any work has happened.
+        // Long break: after every Nth completed work step, the next step
+        // is served as the long break — UPGRADE the short break when one
+        // follows, or INSERT it between focus blocks when the schedule
+        // has none (the step list is untouched: it's a served override).
+        // Requires at least one completed work step — 0 % N == 0 must
+        // not trigger before any work has happened.
         if finishedStep.kind == .work,
-           nextStep.kind == .break,
            let cadence = schedule.insertedLongBreakEvery, cadence > 0,
            completedWorkSteps > 0,
            completedWorkSteps % cadence == 0,
@@ -154,7 +154,7 @@ enum RepeatMode: Codable, Equatable {
     case untilTotalMinutes(Int)     // stop after N minutes of completed steps
 }
 
-/// The daily goal's unit (2.3.0): completed sessions or total focus
+/// The daily goal's unit: completed sessions or total focus
 /// minutes. The schedule's `dailyGoal` is the AMOUNT; the unit gives it
 /// meaning. Overtime counts toward the minutes goal (total-focus
 /// semantics, matching focusMinutes).
@@ -200,7 +200,7 @@ struct Step: Codable, Identifiable, Equatable {
 extension Step.Kind {
     /// Localized display name — used for cross-Mac captions and
     /// notification titles. (defaultLabel stays English: it seeds
-    /// stored step data, per the localization decisions.)
+    /// stored step data.)
     var localizedName: String {
         switch self {
         case .work:      return String(localized: "Focus")

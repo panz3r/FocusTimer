@@ -1,39 +1,50 @@
 import SwiftUI
 
-/// Behavior pane: app-level toggles (launch/login, auto-advance, menu-bar
-/// label, idle pausing).
+/// General pane: startup, timer behavior, and the menu-bar label.
 struct BehaviorPane: View {
     @ObservedObject var engine: SessionEngine
     @ObservedObject var settings: AppSettings
 
     var body: some View {
-        VStack(spacing: 0) {
-            SettingsRow("Launch at Login") {
-                Toggle("", isOn: $settings.launchAtLogin).labelsHidden()
+        VStack(alignment: .leading, spacing: 20) {
+            SettingsCard(title: "Startup") {
+                SettingsSwitchRow(symbol: "power",
+                                  title: "Launch at Login",
+                                  caption: "Open FocusTimer when you log in",
+                                  isOn: $settings.launchAtLogin)
             }
-            Divider()
-            SettingsRow("Auto-advance sessions") {
-                Toggle("", isOn: $engine.autoAdvance).labelsHidden()
-            }
-            Divider()
-            SettingsRow("Auto-resume after relaunch") {
-                Toggle("", isOn: $engine.resumeOnRelaunch).labelsHidden()
-            }
-            Divider()
-            SettingsRow("Show label in menu bar") {
-                Toggle("", isOn: $settings.showTaskLabelInMenuBar).labelsHidden()
-            }
-            Divider()
-            SettingsRow("Pause when idle") {
-                Toggle("", isOn: $engine.idleDetectionEnabled).labelsHidden()
-            }
-            if engine.idleDetectionEnabled {
-                Divider()
-                SettingsRow("Idle threshold") {
-                    Stepper("\(engine.idlePauseThreshold) min", value: $engine.idlePauseThreshold, in: 2...30)
+
+            SettingsCard(title: "Timer") {
+                SettingsSwitchRow(symbol: "forward.end",
+                                  title: "Auto-advance sessions",
+                                  caption: "Start the next step when one ends",
+                                  isOn: $engine.autoAdvance)
+                SettingsSwitchRow(symbol: "moon.zzz",
+                                  title: "Pause when idle",
+                                  caption: "Auto-pause after a stretch without input",
+                                  isOn: $engine.idleDetectionEnabled)
+                if engine.idleDetectionEnabled {
+                    SettingsRow(symbol: "timer",
+                                title: "Idle threshold",
+                                caption: "Minutes of inactivity before the pause") {
+                        Stepper("\(engine.idlePauseThreshold) min", value: $engine.idlePauseThreshold, in: 2...30)
+                            .font(.callout)
+                    }
                 }
+                SettingsSwitchRow(symbol: "arrow.uturn.backward.circle",
+                                  title: "Resume after relaunch",
+                                  caption: "A session parked by quitting continues when the app reopens",
+                                  isOn: $engine.resumeOnRelaunch)
+            }
+
+            SettingsCard(title: "Menu bar") {
+                SettingsSwitchRow(symbol: "menubar.rectangle",
+                                  title: "Show label in menu bar",
+                                  caption: "The task label next to the countdown",
+                                  isOn: $settings.showTaskLabelInMenuBar)
             }
         }
-        .settingsCard()
+        .frame(maxWidth: 760)
+        .frame(maxWidth: .infinity)
     }
 }
