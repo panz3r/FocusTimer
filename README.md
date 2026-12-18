@@ -200,8 +200,12 @@ Or open `FocusTimer.xcodeproj` in Xcode and press **⌘R**.
 Releases are automated with GitHub Actions:
 
 1. Bump `CFBundleShortVersionString` (+ the build number) in `FocusTimer/Info.plist`
-2. Merge to `master` — CI runs the test suite on every PR and every push
-3. Tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`
+   on the line being released
+2. Merge to `v3` — CI runs the test suite on every PR and every push.
+   For a v2.x maintenance release, land the fix on `v3` first, then
+   cherry-pick it onto `v2` and bump the version there
+3. Tag and push from the line being released (`v3` for v3.x, `v2` for
+   v2.4.x): `git tag vX.Y.Z && git push origin vX.Y.Z`
 4. The Release workflow validates the tag against Info.plist, builds a
    Release configuration (ad-hoc signed), packages
    `FocusTimer-vX.Y.Z.zip`, and publishes a GitHub Release with
