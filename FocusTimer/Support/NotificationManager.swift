@@ -3,12 +3,79 @@ import Foundation
 import SwiftUI
 import UserNotifications
 
+/// Identifiers shared between the categories registered here and the
+/// action dispatch in AppDelegate (UNUserNotificationCenterDelegate).
+enum NotificationCategories {
+    static let overtime = "overtime"
+    static let stepComplete = "step-complete"
+}
+
+enum NotificationActions {
+    static let snooze5 = "snooze-5"
+    static let snooze10 = "snooze-10"
+    static let overtimeDone = "overtime-done"
+    static let overtimeNext = "overtime-next"
+    static let startNextPhase = "start-next-phase"
+}
+
 final class NotificationManager {
     static let shared = NotificationManager()
     private init() {}
 
     func requestPermission() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+    }
+
+    /// Actionable-notification categories. Idempotent; called from
+    /// applicationDidFinishLaunching next to requestPermission().
+    ///
+    /// - `overtime`: Snooze 5m / Snooze 10m / Done / Next — mirrors the
+    ///   in-app overtime row plus the alarm-style snooze (the session
+    ///   keeps ticking; snooze only re-minds later).
+    /// - `stepComplete`: Start next phase — attached at post time only
+    ///   when auto-advance is off (with it on, the next step has already
+    ///   started; the button would be dead).
+    func registerCategories() {
+        let overtime = UNNotificationCategory(
+            identifier: NotificationCategories.overtime,
+            actions: [
+                UNNotificationAction(
+                    identifier: NotificationActions.snooze5,
+                    title: String(localized: "Snooze 5m"),
+                    options: []
+                ),
+                UNNotificationAction(
+                    identifier: NotificationActions.snooze10,
+                    title: String(localized: "Snooze 10m"),
+                    options: []
+                ),
+                UNNotificationAction(
+                    identifier: NotificationActions.overtimeDone,
+                    title: String(localized: "Done"),
+                    options: []
+                ),
+                UNNotificationAction(
+                    identifier: NotificationActions.overtimeNext,
+                    title: String(localized: "Next"),
+                    options: []
+                ),
+            ],
+            intentIdentifiers: [],
+            options: []
+        )
+        let stepComplete = UNNotificationCategory(
+            identifier: NotificationCategories.stepComplete,
+            actions: [
+                UNNotificationAction(
+                    identifier: NotificationActions.startNextPhase,
+                    title: String(localized: "Start next phase"),
+                    options: []
+                ),
+            ],
+            intentIdentifiers: [],
+            options: []
+        )
+        UNUserNotificationCenter.current().setNotificationCategories([overtime, stepComplete])
     }
 
     /// "Send…" pipeline: sends a test notification when possible, and when
@@ -89,8 +156,15 @@ final class NotificationManager {
 
     /// Area 4: per-step completion notice. The legacy per-kind copy
     /// (including the task-label easter eggs) is preserved.
+    ///
+    /// `offersStartAction`: attach the step-complete category (the Start
+    /// next phase button) — the engine passes `!autoAdvance`, so the
+    /// button appears only when the timer would otherwise sit idle at the
+    /// next step. With auto-advance on the next step has already started
+    /// when this posts; a button there would be dead.
     func notify(stepCompleted kind: Step.Kind, stepLabel: String,
-                taskLabel: String, sound: UNNotificationSound?) {
+                taskLabel: String, sound: UNNotificationSound?,
+                offersStartAction: Bool = false) {
         let content = UNMutableNotificationContent()
 
         switch kind {
@@ -119,6 +193,9 @@ final class NotificationManager {
         }
 
         content.sound = sound
+        if offersStartAction {
+            content.categoryIdentifier = NotificationCategories.stepComplete
+        }
 
         let request = UNNotificationRequest(
             identifier: UUID().uuidString,
@@ -139,6 +216,7 @@ final class NotificationManager {
             ? String(localized: "Hit Done when you stop.")
             : String(localized: "\(taskLabel) — hit Done when you stop.")
         content.sound = sound
+        content.categoryIdentifier = NotificationCategories.overtime
 
         let request = UNNotificationRequest(
             identifier: "overtime-\(UUID())",
@@ -146,6 +224,49 @@ final class NotificationManager {
             trigger: nil
         )
         UNUserNotificationCenter.current().add(request)
+    }
+
+    /// The snooze slot: one pending re-reminder at a time (cancel + replace).
+    private static let overtimeReminderID = "overtime-reminder"
+
+    /// Snooze: silences the cue and re-reminds after `seconds`. Alarm-clock
+    /// semantics — the engine keeps ticking regardless; this only decides
+    /// when the next nudge arrives. The reminder carries the same category,
+    /// so it stays actionable and snoozable (5↔10 switchable mid-snooze).
+    func scheduleOvertimeReminder(
+        seconds: TimeInterval, taskLabel: String, sound: UNNotificationSound?
+    ) {
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Still on it?")
+        content.body = taskLabel.trimmingCharacters(in: .whitespaces).isEmpty
+            ? String(localized: "Hit Done when you stop.")
+            : String(localized: "\(taskLabel) — hit Done when you stop.")
+        content.sound = sound
+        content.categoryIdentifier = NotificationCategories.overtime
+
+        let trigger = UNTimeIntervalNotificationTrigger(
+            timeInterval: seconds, repeats: false
+        )
+        let request = UNNotificationRequest(
+            identifier: Self.overtimeReminderID,
+            content: content,
+            trigger: trigger
+        )
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(
+            withIdentifiers: [Self.overtimeReminderID]
+        )
+        center.add(request)
+    }
+
+    /// Called wherever an overtime period can end — the step-boundary
+    /// paths (applyStep), the schedule-terminal (finishSchedule), a fresh
+    /// overtime (defensive), and the relaunch drop — so a snoozed reminder
+    /// never ghosts after the session is gone. Cheap no-op when none pending.
+    func cancelOvertimeReminder() {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(
+            withIdentifiers: [Self.overtimeReminderID]
+        )
     }
 
     /// Area 4: fired once when a `.count`/`.untilTotalMinutes` schedule

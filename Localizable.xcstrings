@@ -2847,6 +2847,46 @@
           }
         }
       }
+    },
+    "Snooze 5m": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Posticipa 5m"
+          }
+        }
+      }
+    },
+    "Snooze 10m": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Posticipa 10m"
+          }
+        }
+      }
+    },
+    "Still on it?": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Ci sei ancora?"
+          }
+        }
+      }
+    },
+    "Start next phase": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Avvia la fase successiva"
+          }
+        }
+      }
     }
   },
   "version": "1.3"
