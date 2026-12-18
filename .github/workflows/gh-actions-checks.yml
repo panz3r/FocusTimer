@@ -8,7 +8,8 @@ on:
       - ".github/**"
   push:
     branches:
-      - master
+      - v2
+      - v3
     paths:
       - ".github/**"
   workflow_dispatch:
