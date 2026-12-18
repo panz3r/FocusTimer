@@ -279,7 +279,8 @@ final class SessionEngine: ObservableObject {
                 stepCompleted: currentStep.kind,
                 stepLabel: currentStep.label,
                 taskLabel: taskLabel,
-                sound: settings.notificationSound.unSound
+                sound: settings.notificationSound.unSound,
+                offersStartAction: !autoAdvance
             )
         }
 
@@ -307,6 +308,8 @@ final class SessionEngine: ObservableObject {
     private func enterOvertime() {
         isOvertime = true
         overtimeSeconds = 0
+        // Defensive: a fresh overtime never inherits a stale pending slot.
+        NotificationManager.shared.cancelOvertimeReminder()
         let settings = AppSettings.shared
         if settings.notificationsEnabled {
             settings.notificationSound.playAtSessionEnd()
@@ -479,6 +482,10 @@ final class SessionEngine: ObservableObject {
     }
 
     private func applyStep(_ step: Step, at index: Int) {
+        // Any newly applied step ends the previous state — if an overtime
+        // was running (done/next/skip/schedule switch/day rollover), its
+        // snoozed reminder is stale now.
+        NotificationManager.shared.cancelOvertimeReminder()
         currentStepIndex = index
         currentStep = step
         pausedAtLocally = nil
@@ -498,6 +505,8 @@ final class SessionEngine: ObservableObject {
         pausedAtLocally = nil
         timeRemaining = 0
         clearMirror()
+        // A snoozed overtime reminder has nothing to act on anymore.
+        NotificationManager.shared.cancelOvertimeReminder()
         let settings = AppSettings.shared
         if settings.notificationsEnabled {
             NotificationManager.shared.notify(scheduleCompleted: currentSchedule.name)
@@ -632,6 +641,9 @@ final class SessionEngine: ObservableObject {
               schedule.id == ScheduleStore.shared.active?.id,
               schedule.steps.indices.contains(snapshot.stepIndex) else {
             clearSnapshot()
+            // A dropped state can carry a pending snoozed reminder (quit
+            // mid-overtime) — nothing will act on it anymore.
+            NotificationManager.shared.cancelOvertimeReminder()
             return
         }
 

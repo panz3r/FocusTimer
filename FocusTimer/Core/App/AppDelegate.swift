@@ -59,6 +59,65 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
     private var cancellable: AnyCancellable?
     private var engineCancellable: AnyCancellable?
 
+    /// Action dispatch: the delegate is called off-main, so the body hops
+    /// to the main actor (engine + popover are MainActor state) and the
+    /// completion handler returns immediately. Actions carry no
+    /// `.foreground` option — the menu-bar app is always running, and the
+    /// point is steering the timer without opening it. UNNotification
+    /// cannot be instantiated in unit tests — verified manually.
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let actionID = response.actionIdentifier
+        Task { @MainActor in
+            self.handleNotificationAction(actionID)
+        }
+        completionHandler()
+    }
+
+    /// Identifier → the same engine API the in-app controls call. Every
+    /// action is guarded on current engine state so a tap on a stale
+    /// banner (hours old, overtime long ended) is a harmless no-op.
+    private func handleNotificationAction(_ actionID: String) {
+        switch actionID {
+        case NotificationActions.snooze5:
+            guard engine.isOvertime else { return }
+            NotificationManager.shared.scheduleOvertimeReminder(
+                seconds: 5 * 60, taskLabel: engine.taskLabel,
+                sound: settings.notificationSound.unSound
+            )
+        case NotificationActions.snooze10:
+            guard engine.isOvertime else { return }
+            NotificationManager.shared.scheduleOvertimeReminder(
+                seconds: 10 * 60, taskLabel: engine.taskLabel,
+                sound: settings.notificationSound.unSound
+            )
+        case NotificationActions.overtimeDone:
+            guard engine.isOvertime else { return }
+            engine.done()
+        case NotificationActions.overtimeNext:
+            guard engine.isOvertime else { return }
+            engine.next()
+        case NotificationActions.startNextPhase:
+            // Offered only when auto-advance is off: the step the timer
+            // holds at starts (break after focus, focus after break).
+            guard !engine.isRunning, !engine.isOvertime,
+                  !engine.isScheduleFinished else { return }
+            engine.start()
+        case UNNotificationDefaultActionIdentifier:
+            // Body click: activate the app and open the timer. Never
+            // toggle-close an already-open popover.
+            NSApp.activate(ignoringOtherApps: true)
+            if !popover.isShown {
+                togglePopover(nil)
+            }
+        default:
+            break
+        }
+    }
+
     /// Area 4 Phase 4: the session engine's events drive the live-session
     /// mirror (SyncCoordinator) and the social stats push — the engine no
     /// longer calls into them directly.
@@ -106,6 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NotificationManager.shared.requestPermission()
+        NotificationManager.shared.registerCategories()
         UpdateChecker.shared.check()
         let settings = AppSettings.shared
         if settings.weeklyDigestEnabled { DigestChecker.shared.start() }

@@ -84,6 +84,7 @@
 - **Session alerts** — notification with optional sound when each step completes
 - **Sound palette** — 8 curated system sounds (Bottle, Glass, Hero, Morse, Ping, Pop, Submarine, Tink), the notification default, or none — all previewable from Settings
 - **Foreground delivery** — alerts banner and sound even while the timer window is focused (a `willPresent` delegate opts back in to macOS's frontmost suppression)
+- **Actionable banners** — Snooze 5m / 10m or wrap up (Done/Next) straight from the overtime banner; when auto-advance is off, start the next phase from the completion banner
 - **Schedule-complete alerts** — fired when a finite schedule finishes
 - **Weekly digest** — Sunday evening summary of sessions, focus time, and streak
 - **Milestone celebrations** — one-time notifications at 10, 50, 100, 500, and 1,000 sessions
