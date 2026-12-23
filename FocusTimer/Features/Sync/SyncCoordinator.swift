@@ -410,13 +410,19 @@ struct ActiveSession: Codable {
         return max(0, durationSeconds - elapsed)
     }
 
-    /// A session nobody is running anymore: its time elapsed, or it has
-    /// been paused for over a day. Lets every client ignore stale files
-    /// (un-propagated deletions, crashed machines) without coordination.
+    /// How long past its planned end an overtime session stays believable.
+    /// Overtime has no end of its own, and nothing is written while it runs.
+    private static let overtimeLimit: TimeInterval = 4 * 3600
+
+    /// A session nobody is running anymore: its time elapsed, it has been
+    /// in overtime for hours, or paused for over a day. Lets every client
+    /// ignore stale files (un-propagated deletions, crashed machines)
+    /// without coordination.
     var isExpired: Bool {
         if let pausedAt {
             return Date().timeIntervalSince(pausedAt) > 86_400
         }
-        return Date().timeIntervalSince(startedAt) > Double(durationSeconds + 60)
+        let grace = overtime == true ? Self.overtimeLimit : 60
+        return Date().timeIntervalSince(startedAt) > Double(durationSeconds) + grace
     }
 }

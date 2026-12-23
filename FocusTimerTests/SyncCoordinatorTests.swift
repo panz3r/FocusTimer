@@ -130,6 +130,17 @@ struct SyncCoordinatorTests {
         #expect(coordinator.remoteActiveSession?.remainingSeconds == 900)
     }
 
+    @Test func overtimeStaysVisibleForHours() {
+        func session(startedAgo: TimeInterval, overtime: Bool) -> ActiveSession {
+            ActiveSession(id: UUID(), host: "other-mac", type: "Work", label: "long",
+                          startedAt: Date(timeIntervalSinceNow: -startedAgo), durationSeconds: 1500,
+                          pausedAt: nil, overtime: overtime)
+        }
+        #expect(!session(startedAgo: 1500 + 3600, overtime: true).isExpired)
+        #expect(session(startedAgo: 1500 + 5 * 3600, overtime: true).isExpired)
+        #expect(session(startedAgo: 1500 + 3600, overtime: false).isExpired)
+    }
+
     @Test func ownSessionIsNotSurfaced() throws {
         let (coordinator, _, folder) = try makeEnvironment()
         coordinator.start()
