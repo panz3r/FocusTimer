@@ -185,6 +185,9 @@ final class SessionEngine: ObservableObject {
     }
 
     func start() {
+        // A finished schedule holds at zero until reset. Running it would
+        // complete the last step again and log a session nobody worked.
+        guard !isScheduleFinished else { return }
         pausedDueToIdle = false
         if let pausedAt = pausedAtLocally {
             // Resuming: shift the start time past the paused gap so derived
@@ -255,6 +258,7 @@ final class SessionEngine: ObservableObject {
     }
 
     func skip() {
+        guard !isScheduleFinished else { return }
         // In overtime the focus step is already complete: skipping moves
         // on from it, it must not throw the session away.
         if isOvertime {
@@ -532,9 +536,15 @@ final class SessionEngine: ObservableObject {
            let after = currentSchedule.step(id: currentStep.id) {
             if before.minutes == after.minutes, before.kind == after.kind {
                 currentStep.label = after.label
+            } else if isScheduleFinished {
+                restartSchedulePositions()
             } else {
                 applyStep(after, at: currentStepIndex)
             }
+            return
+        }
+        if isScheduleFinished {
+            restartSchedulePositions()
             return
         }
         // Another schedule, or the current step is gone (e.g. the break

@@ -143,4 +143,30 @@ struct SessionEngineTests {
         #expect(engine.currentStep.kind == .work)
         #expect(engine.timeRemaining == 25 * 60)
     }
+
+    // MARK: - Finished schedule
+
+    @Test func startOnAFinishedScheduleRecordsNothing() {
+        let engine = makeEngine(running: Schedule(name: "S", steps: [focus], repeatMode: .count(1)))
+        playStep(engine)
+        #expect(engine.isScheduleFinished)
+
+        engine.start()
+        #expect(!engine.isRunning)
+        #expect(statsStore.todaySessions == 1)
+
+        engine.reset()
+        engine.start()
+        #expect(engine.isRunning)
+        #expect(engine.timeRemaining == 25 * 60)
+    }
+
+    @Test func changingTheDurationOfAFinishedScheduleReArmsIt() {
+        let engine = makeEngine(running: Schedule(name: "S", steps: [focus], repeatMode: .count(1)))
+        playStep(engine)
+        engine.currentSchedule.steps[0].minutes = 30
+        #expect(!engine.isScheduleFinished)
+        #expect(engine.completedWorkSteps == 0)
+        #expect(engine.timeRemaining == 30 * 60)
+    }
 }
