@@ -73,4 +73,29 @@ struct SessionEngineTests {
         #expect(relaunched.timeRemaining == 600)
         #expect(!relaunched.isRunning)
     }
+
+    // MARK: - Skip
+
+    @Test func skipDuringOvertimeRecordsTheFinishedFocus() {
+        var schedule = Schedule(name: "S", steps: [focus, shortBreak])
+        schedule.overtimeEnabled = true
+        let engine = makeEngine(running: schedule)
+        playStep(engine)
+        #expect(engine.isOvertime)
+        for _ in 0..<120 { engine.tick() }
+
+        engine.skip()
+        #expect(statsStore.todaySessions == 1)
+        #expect(statsStore.todayFocusMinutes == 27)
+        #expect(statsStore.todayOvertimeMinutes == 2)
+        #expect(engine.completedWorkSteps == 1)
+        #expect(engine.currentStep.kind == .break)
+    }
+
+    @Test func skipBeforeThePlannedEndRecordsNothing() {
+        let engine = makeEngine(running: Schedule(name: "S", steps: [focus, shortBreak]))
+        engine.skip()
+        #expect(statsStore.todaySessions == 0)
+        #expect(engine.currentStep.kind == .break)
+    }
 }
