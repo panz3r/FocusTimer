@@ -6,8 +6,10 @@ import Foundation
 @Suite("Session Export Formats")
 struct SessionExportTests {
 
+    private let sandbox = TestSandbox()
+
     private func makeStore() -> StatsStore {
-        let store = StatsStore(defaults: UserDefaults(suiteName: "test-export-\(UUID().uuidString)")!)
+        let store = StatsStore(defaults: sandbox.makeDefaults())
         store.recordSession(durationMinutes: 25, taskLabel: "has \"quotes\", and, commas", stepLabel: "Focus", scheduleName: "Deep Work")
         store.recordSession(durationMinutes: 30, taskLabel: "plain", stepLabel: "Focus", scheduleName: "Pomodoro")
         return store
@@ -42,7 +44,7 @@ struct SessionExportTests {
     }
 
     @Test func csvCarriesOvertimeWhenPresent() {
-        let store = StatsStore(defaults: UserDefaults(suiteName: "test-export-ot-\(UUID().uuidString)")!)
+        let store = StatsStore(defaults: sandbox.makeDefaults())
         store.recordSession(durationMinutes: 52, taskLabel: "overtime run", stepLabel: "Focus", scheduleName: "Deep Work", overtimeMinutes: 5)
         let csv = String(data: SessionExport.makeCSVData(store: store), encoding: .utf8)!
         let lines = csv.split(separator: "\n").map(String.init)
@@ -60,7 +62,7 @@ struct SessionExportTests {
     }
 
     @Test func diffCountsNewSessionsAndNewDays() {
-        let from = StatsStore(defaults: UserDefaults(suiteName: "test-diff-\(UUID().uuidString)")!)
+        let from = StatsStore(defaults: sandbox.makeDefaults())
         from.recordSession(durationMinutes: 25, taskLabel: "x", stepLabel: "Focus")
         from.mergeImport(dailyStats: ["1999-01-01": .init(sessions: 5, focusMinutes: 100)], sessionLog: [])
 

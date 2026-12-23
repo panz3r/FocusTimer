@@ -8,13 +8,13 @@ import Foundation
 @MainActor
 struct SyncCoordinatorTests {
 
-    private func makeEnvironment() -> (SyncCoordinator, StatsStore, URL) {
-        let defaults = UserDefaults(suiteName: "test-sync-\(UUID().uuidString)")!
+    private let sandbox = TestSandbox()
+
+    private func makeEnvironment() throws -> (SyncCoordinator, StatsStore, URL) {
+        let defaults = sandbox.makeDefaults()
         defaults.set(true, forKey: "icloudSyncEnabled")   // explicit opt-in
         let store = StatsStore(defaults: defaults)
-        let folder = FileManager.default.temporaryDirectory
-            .appendingPathComponent("sync-tests-\(UUID().uuidString)", isDirectory: true)
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let folder = try sandbox.makeFolder()
         let coordinator = SyncCoordinator(folderOverride: folder, defaults: defaults, store: store)
         return (coordinator, store, folder)
     }
@@ -40,7 +40,7 @@ struct SyncCoordinatorTests {
     }
 
     @Test func convergenceSeedMergePushSuperset() throws {
-        let (coordinator, store, folder) = makeEnvironment()
+        let (coordinator, store, folder) = try makeEnvironment()
         try seedRemote(
             folder,
             entries: [entry("01")],
@@ -75,7 +75,7 @@ struct SyncCoordinatorTests {
     }
 
     @Test func currentSessionLifecycle() throws {
-        let (coordinator, _, folder) = makeEnvironment()
+        let (coordinator, _, folder) = try makeEnvironment()
         coordinator.start()
         defer { coordinator.stop() }
 
@@ -99,7 +99,7 @@ struct SyncCoordinatorTests {
     }
 
     @Test func expiredAndPausedSessions() throws {
-        let (coordinator, _, folder) = makeEnvironment()
+        let (coordinator, _, folder) = try makeEnvironment()
         coordinator.start()
         defer { coordinator.stop() }
 
@@ -131,7 +131,7 @@ struct SyncCoordinatorTests {
     }
 
     @Test func ownSessionIsNotSurfaced() throws {
-        let (coordinator, _, folder) = makeEnvironment()
+        let (coordinator, _, folder) = try makeEnvironment()
         coordinator.start()
         defer { coordinator.stop() }
 

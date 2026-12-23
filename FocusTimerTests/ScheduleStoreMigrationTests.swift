@@ -8,10 +8,9 @@ import Foundation
 @MainActor
 struct ScheduleStoreMigrationTests {
 
-    private func makeDefaults() -> UserDefaults {
-        let suite = "test-schedules-\(UUID().uuidString)"
-        return UserDefaults(suiteName: suite)!
-    }
+    private let sandbox = TestSandbox()
+
+    private func makeDefaults() -> UserDefaults { sandbox.makeDefaults() }
 
     @Test func legacyBootstrapMigration() {
         let defaults = makeDefaults()
