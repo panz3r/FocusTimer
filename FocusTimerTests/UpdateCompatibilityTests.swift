@@ -2,7 +2,7 @@ import Testing
 import Foundation
 @testable import FocusTimer
 
-/// 2.2.0: the update OS-compatibility gates — marker parsing, OS
+/// The update OS-compatibility gates — marker parsing, OS
 /// comparison, and the name-based asset pick.
 @Suite("Update Compatibility")
 struct UpdateCompatibilityTests {
