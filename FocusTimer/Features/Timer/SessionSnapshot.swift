@@ -19,6 +19,10 @@ import Foundation
 struct SessionSnapshot: Codable, Equatable {
     let scheduleId: UUID
     let stepIndex: Int
+    /// The step as served. The index alone can't identify a long break,
+    /// which stands in for (or between) the schedule's own steps. nil in
+    /// snapshots written before 3.0.1.
+    let step: Step?
     let completedWorkSteps: Int
     let accumulatedMinutes: Int
     let isScheduleFinished: Bool
