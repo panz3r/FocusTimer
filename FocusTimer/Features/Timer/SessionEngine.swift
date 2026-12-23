@@ -257,6 +257,12 @@ final class SessionEngine: ObservableObject {
     }
 
     func skip() {
+        // In overtime the focus step is already complete: skipping moves
+        // on from it, it must not throw the session away.
+        if isOvertime {
+            done()
+            return
+        }
         pause()
         clearMirror()
         advance()
