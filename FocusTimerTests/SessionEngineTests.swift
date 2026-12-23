@@ -109,4 +109,21 @@ struct SessionEngineTests {
         #expect(engine.isScheduleFinished)
         #expect(!engine.isRunning)
     }
+
+    // MARK: - Finished schedule
+
+    @Test func startOnAFinishedScheduleRecordsNothing() {
+        let engine = makeEngine(running: Schedule(name: "S", steps: [focus], repeatMode: .count(1)))
+        playStep(engine)
+        #expect(engine.isScheduleFinished)
+
+        engine.start()
+        #expect(!engine.isRunning)
+        #expect(statsStore.todaySessions == 1)
+
+        engine.reset()
+        engine.start()
+        #expect(engine.isRunning)
+        #expect(engine.timeRemaining == 25 * 60)
+    }
 }
