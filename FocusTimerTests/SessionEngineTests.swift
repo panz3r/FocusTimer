@@ -23,7 +23,8 @@ struct SessionEngineTests {
     }
 
     private final class FakeClock {
-        var now = Date()
+        /// Noon, so no test crosses midnight unless it means to.
+        var now = Calendar.current.startOfDay(for: Date()).addingTimeInterval(12 * 3600)
     }
 
     private let input = FakeInput()
@@ -248,6 +249,69 @@ struct SessionEngineTests {
         input.idleSeconds = 1
         engine.checkIdle()
         #expect(!engine.isRunning)
+    }
+
+    // MARK: - Sleep
+
+    @Test func sleepingDuringFocusCountsNothingAndResumesOnReturn() {
+        let engine = makeEngine(running: Schedule(name: "S", steps: [focus, shortBreak]))
+        engine.idleDetectionEnabled = true
+        play(engine, seconds: 300)
+
+        engine.systemWillSleep()
+        engine.checkIdle()   // the click on "Sleep" is still recent input
+        #expect(!engine.isRunning)
+
+        clock.now += 1800
+        engine.systemDidWake()
+        engine.checkIdle()
+        #expect(engine.isRunning)
+        #expect(engine.timeRemaining == 1200)
+        #expect(statsStore.todaySessions == 0)
+    }
+
+    @Test func focusStaysPausedAfterSleepWithoutIdleDetection() {
+        let engine = makeEngine(running: Schedule(name: "S", steps: [focus, shortBreak]))
+        engine.systemWillSleep()
+        clock.now += 1800
+        engine.systemDidWake()
+        engine.checkIdle()
+        #expect(!engine.isRunning)
+        #expect(engine.timeRemaining == 25 * 60)
+    }
+
+    @Test func sleepDoesNotResumeAManualPause() {
+        let engine = makeEngine(running: Schedule(name: "S", steps: [focus, shortBreak]))
+        engine.idleDetectionEnabled = true
+        engine.pause()
+        engine.systemWillSleep()
+        engine.systemDidWake()
+        engine.checkIdle()
+        #expect(!engine.isRunning)
+    }
+
+    @Test func breakSleptThroughEndsOnWakeNotBefore() {
+        let engine = makeEngine(running: Schedule(name: "S", steps: [focus, shortBreak]), autoAdvance: true)
+        playStep(engine)
+        engine.systemWillSleep()
+        play(engine, seconds: 1800)   // a maintenance wake
+        #expect(engine.currentStep.kind == .break)
+
+        engine.systemDidWake()
+        #expect(engine.currentStep.kind == .work)
+        #expect(engine.isRunning)
+        #expect(engine.timeRemaining == 25 * 60)
+    }
+
+    @Test func breakSleptIntoTheNextDayWaitsAtTheFirstStep() {
+        let engine = makeEngine(running: Schedule(name: "S", steps: [focus, shortBreak]), autoAdvance: true)
+        playStep(engine)
+        engine.systemWillSleep()
+        clock.now += 86_400
+        engine.systemDidWake()
+        #expect(!engine.isRunning)
+        #expect(engine.currentStep.kind == .work)
+        #expect(engine.completedWorkSteps == 0)
     }
 
     // MARK: - Relaunch

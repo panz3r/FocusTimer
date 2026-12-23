@@ -113,6 +113,9 @@ final class SessionEngine: ObservableObject {
     private var timerCancellable: AnyCancellable?
     private var idleMonitorCancellable: AnyCancellable?
     private var pausedDueToIdle = false
+    /// Between the sleep and wake notifications. macOS briefly runs apps
+    /// during that time, and nothing should start or finish then.
+    private var isAsleep = false
     /// Set when the day rolled over mid-run; consumed at the next step
     /// boundary (advance()) — the schedule restarts at its first step.
     private var pendingDayReset = false
@@ -190,6 +193,7 @@ final class SessionEngine: ObservableObject {
         // complete the last step again and log a session nobody worked.
         guard !isScheduleFinished else { return }
         pausedDueToIdle = false
+        isAsleep = false
         if let pausedAt = pausedAtLocally {
             // Resuming: shift the start time past the paused gap so derived
             // remaining time on other Macs stays truthful.
@@ -243,6 +247,7 @@ final class SessionEngine: ObservableObject {
     /// Fired by the idle monitor; internal so tests can call it directly.
     /// Only focus pauses: stepping away is what a break is for.
     func checkIdle() {
+        guard !isAsleep else { return }
         let idleSecs = idleSeconds()
 
         if pausedDueToIdle {
@@ -251,6 +256,35 @@ final class SessionEngine: ObservableObject {
             pausedDueToIdle = true
             pauseForIdle()
         }
+    }
+
+    // MARK: - Sleep
+
+    /// The Mac is about to sleep. Focus pauses, since nobody is working;
+    /// a break keeps running. With idle detection on, this is an idle
+    /// pause: focus resumes when the user is back.
+    func systemWillSleep() {
+        isAsleep = true
+        guard isRunning, currentStep.kind == .work else { return }
+        if idleDetectionEnabled {
+            pausedDueToIdle = true
+            pauseForIdle()
+        } else {
+            pause()
+        }
+    }
+
+    func systemDidWake() {
+        isAsleep = false
+        resyncIfDayChanged()
+        if isRunning, pendingDayReset {
+            // A break slept through into another day: the new day waits
+            // for the user instead of starting on wake.
+            pause()
+            resetScheduleForNewDay()
+            return
+        }
+        tick()   // a break may have ended meanwhile
     }
 
     func reset() {
@@ -292,7 +326,7 @@ final class SessionEngine: ObservableObject {
     /// directly. The clock is the source of truth: a late or missed tick
     /// (busy app, App Nap, sleep) delays the display, never the countdown.
     func tick() {
-        guard isRunning else { return }
+        guard isRunning, !isAsleep else { return }
         syncToClock()
         if !isOvertime, timeRemaining == 0 { sessionComplete() }
     }
