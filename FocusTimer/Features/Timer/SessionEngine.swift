@@ -220,9 +220,15 @@ final class SessionEngine: ObservableObject {
     }
 
     func pause() {
+        endRun()
+        pushMirror(paused: true)
+    }
+
+    /// Stops the session without mirroring a pause: the step is over, and
+    /// other Macs only need to hear that it's gone.
+    private func endRun() {
         stopTicking()
         stopIdleMonitor()
-        pushMirror(paused: true)
     }
 
     private func pauseForIdle() {
@@ -288,7 +294,7 @@ final class SessionEngine: ObservableObject {
         if isRunning, pendingDayReset {
             // A break slept through into another day: the new day waits
             // for the user instead of starting on wake.
-            pause()
+            endRun()
             resetScheduleForNewDay()
             return
         }
@@ -296,7 +302,7 @@ final class SessionEngine: ObservableObject {
     }
 
     func reset() {
-        pause()
+        endRun()
         clearMirror()
         restartSchedulePositions()
         isRunning = false
@@ -310,7 +316,7 @@ final class SessionEngine: ObservableObject {
             done()
             return
         }
-        pause()
+        endRun()
         clearMirror()
         advance()
         if autoAdvance, !isScheduleFinished { start() }
@@ -364,7 +370,7 @@ final class SessionEngine: ObservableObject {
     /// the step ran past its planned end; `notify` is false on the
     /// overtime-done path (the cue already fired at the planned end).
     private func completeCurrentStep(overtimeMinutes: Int = 0, notify: Bool = true) {
-        pause()
+        endRun()
         clearMirror()
 
         let completedMinutes = Int(Double(sessionStartDuration) / 60.0)

@@ -1,4 +1,5 @@
 import Testing
+import Combine
 import Foundation
 import UserNotifications
 @testable import FocusTimer
@@ -355,6 +356,22 @@ struct SessionEngineTests {
         #expect(!engine.isRunning)
         #expect(engine.currentStep.kind == .work)
         #expect(engine.completedWorkSteps == 0)
+    }
+
+    // MARK: - Live session on other Macs
+
+    @Test func resettingAnIdleTimerPublishesNoSession() {
+        let engine = makeEngine()
+        var published: [SessionMirror] = []
+        let subscription = engine.events.sink { event in
+            if case .mirrorChanged(let mirror?) = event { published.append(mirror) }
+        }
+        defer { subscription.cancel() }
+
+        engine.reset()
+        engine.autoAdvance = false
+        engine.skip()
+        #expect(published.isEmpty)   // it would replace another Mac's session
     }
 
     // MARK: - Relaunch

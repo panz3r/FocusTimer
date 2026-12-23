@@ -141,6 +141,29 @@ struct SyncCoordinatorTests {
         #expect(session(startedAgo: 1500 + 3600, overtime: false).isExpired)
     }
 
+    /// Two Macs with the same name (same machine, really) over one folder.
+    @Test func endingASessionLeavesAnotherMacsAlone() throws {
+        let folder = try sandbox.makeFolder()
+        func makeMac() -> SyncCoordinator {
+            let defaults = sandbox.makeDefaults()
+            defaults.set(true, forKey: "icloudSyncEnabled")
+            return SyncCoordinator(folderOverride: folder, defaults: defaults, store: StatsStore(defaults: defaults))
+        }
+        let (busy, idle) = (makeMac(), makeMac())
+        idle.start()
+        defer { idle.stop() }
+
+        busy.pushCurrentSession(id: UUID(), type: "Work", label: "busy",
+                                startedAt: Date(), durationSeconds: 1500, paused: false)
+        idle.updateSessionMirror(nil)
+        idle.syncNow()
+        #expect(idle.remoteActiveSession?.label == "busy")
+
+        busy.updateSessionMirror(nil)
+        idle.syncNow()
+        #expect(idle.remoteActiveSession == nil)
+    }
+
     @Test func ownSessionIsNotSurfaced() throws {
         let (coordinator, _, folder) = try makeEnvironment()
         coordinator.start()
