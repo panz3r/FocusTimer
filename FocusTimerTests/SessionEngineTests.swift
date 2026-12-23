@@ -222,6 +222,34 @@ struct SessionEngineTests {
         #expect(engine.isRunning)
     }
 
+    @Test func returningAfterMidnightDoesNotStartTheNewDay() {
+        let engine = makeEngine(running: Schedule(name: "S", steps: [focus, shortBreak]))
+        engine.idleDetectionEnabled = true
+        input.idleSeconds = 600
+        engine.checkIdle()
+
+        clock.now += 86_400
+        engine.resyncIfDayChanged()
+        input.idleSeconds = 1
+        engine.checkIdle()
+        #expect(!engine.isRunning)
+        #expect(engine.timeRemaining == 25 * 60)
+    }
+
+    @Test func switchingScheduleWhileIdlePausedDoesNotStartIt() {
+        let other = Schedule(name: "Other", steps: [focus])
+        scheduleStore.save(other)
+        let engine = makeEngine(running: Schedule(name: "S", steps: [focus, shortBreak]))
+        engine.idleDetectionEnabled = true
+        input.idleSeconds = 600
+        engine.checkIdle()
+
+        engine.switchSchedule(to: other.id)
+        input.idleSeconds = 1
+        engine.checkIdle()
+        #expect(!engine.isRunning)
+    }
+
     // MARK: - Relaunch
 
     @Test func longBreakIsStillALongBreakAfterRelaunch() {

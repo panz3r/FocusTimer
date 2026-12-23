@@ -428,6 +428,7 @@ final class SessionEngine: ObservableObject {
     /// its first step (label rule applied, same entry path as switching
     /// schedules). Paused/running state is intentionally lost.
     private func resetScheduleForNewDay() {
+        stopIdleMonitor()   // an idle-paused session must not come back as a new one
         clearMirror()
         applyFreshFirstStep()
     }
@@ -574,6 +575,7 @@ final class SessionEngine: ObservableObject {
     func switchSchedule(to id: UUID) {
         guard !isRunning else { return }
         guard let schedule = scheduleStore.schedule(id: id) else { return }
+        stopIdleMonitor()   // same as a new day: nothing left to resume
         currentSchedule = schedule
         // Mark the new schedule active — the didSet above saves schedule
         // DATA only; without this the stored active id stays stale and the
