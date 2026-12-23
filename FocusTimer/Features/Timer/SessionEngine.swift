@@ -56,13 +56,15 @@ final class SessionEngine: ObservableObject {
     private let notifications: SessionNotifying
     /// Seconds since the user last touched the Mac.
     private let idleSeconds: () -> TimeInterval
+    private let now: () -> Date
 
     /// Session lifecycle + mirror + stats events.
     let events = PassthroughSubject<SessionEngineEvent, Never>()
 
-    @Published var timeRemaining: Int
-    @Published var sessionStartDuration: Int
-    @Published var isRunning = false
+    /// Whole seconds left, derived from the clock on every tick.
+    @Published private(set) var timeRemaining: Int
+    @Published private(set) var sessionStartDuration: Int
+    @Published private(set) var isRunning = false
     @Published var currentSchedule: Schedule {
         didSet {
             scheduleStore.save(currentSchedule)
@@ -126,12 +128,13 @@ final class SessionEngine: ObservableObject {
     // Day-rollover tracking. Seeded at init; compared against
     // StatsStore.todayKey on a 60-second poll so "today" counters re-sync
     // when the calendar date changes while the app is open.
-    private var lastSyncedDayKey: String = StatsStore.todayKey
+    private var lastSyncedDayKey: String
     private var daySyncCancellable: AnyCancellable?
 
     // identity of the live session, mirrored to iCloud Drive so
     // other Macs can show what's running. sessionStartedAt shifts forward
-    // by the paused gap on resume, keeping derived remaining time truthful.
+    // by the paused gap on resume, so now - sessionStartedAt is always the
+    // time worked: the countdown here and on other Macs derives from it.
     private var activeSessionId = UUID()
     private var sessionStartedAt = Date()
     private var pausedAtLocally: Date?
@@ -140,13 +143,16 @@ final class SessionEngine: ObservableObject {
     /// stores; the app singleton uses the shared ones.
     init(defaults: UserDefaults, scheduleStore: ScheduleStore, statsStore: StatsStore,
          settings: AppSettings, notifications: SessionNotifying,
-         idleSeconds: @escaping () -> TimeInterval = UserInput.secondsSinceLast) {
+         idleSeconds: @escaping () -> TimeInterval = UserInput.secondsSinceLast,
+         now: @escaping () -> Date = Date.init) {
         self.defaults = defaults
         self.scheduleStore = scheduleStore
         self.statsStore = statsStore
         self.settings = settings
         self.notifications = notifications
         self.idleSeconds = idleSeconds
+        self.now = now
+        lastSyncedDayKey = StatsStore.key(for: now())
         let ud = defaults
 
         autoAdvance = ud.object(forKey: UserDefaultsKeys.autoAdvance) as? Bool ?? true
@@ -195,9 +201,9 @@ final class SessionEngine: ObservableObject {
         if let pausedAt = pausedAtLocally {
             // Resuming: shift the start time past the paused gap so derived
             // remaining time on other Macs stays truthful.
-            sessionStartedAt = sessionStartedAt.addingTimeInterval(Date().timeIntervalSince(pausedAt))
+            sessionStartedAt = sessionStartedAt.addingTimeInterval(now().timeIntervalSince(pausedAt))
         } else {
-            sessionStartedAt = Date()
+            sessionStartedAt = now()
             activeSessionId = UUID()
         }
         pausedAtLocally = nil
@@ -210,21 +216,23 @@ final class SessionEngine: ObservableObject {
     }
 
     func pause() {
-        isRunning = false
-        timerCancellable?.cancel()
-        timerCancellable = nil
+        stopTicking()
         stopIdleMonitor()
-        pausedAtLocally = Date()
         pushMirror(paused: true)
     }
 
     private func pauseForIdle() {
+        // Idle monitor stays running to detect when user returns
+        stopTicking()
+        pushMirror(paused: true)
+    }
+
+    private func stopTicking() {
+        if isRunning { syncToClock() }
         isRunning = false
         timerCancellable?.cancel()
         timerCancellable = nil
-        // Idle monitor stays running to detect when user returns
-        pausedAtLocally = Date()
-        pushMirror(paused: true)
+        pausedAtLocally = now()
     }
 
     private func startIdleMonitor() {
@@ -288,18 +296,23 @@ final class SessionEngine: ObservableObject {
         }
     }
 
-    /// One second of session time. Fired by the run timer; internal so
-    /// tests can step the engine without waiting.
+    /// Fired every second by the run timer; internal so tests can call it
+    /// directly. The clock is the source of truth: a late or missed tick
+    /// (busy app, App Nap, sleep) delays the display, never the countdown.
     func tick() {
+        guard isRunning else { return }
+        syncToClock()
+        if !isOvertime, timeRemaining == 0 { sessionComplete() }
+    }
+
+    /// Updates the readouts from the time worked so far.
+    private func syncToClock() {
+        let elapsed = max(0, Int(now().timeIntervalSince(sessionStartedAt)))
         if isOvertime {
-            overtimeSeconds += 1
-            return
+            overtimeSeconds = max(0, elapsed - sessionStartDuration)
+        } else {
+            timeRemaining = max(0, sessionStartDuration - elapsed)
         }
-        guard timeRemaining > 0 else {
-            sessionComplete()
-            return
-        }
-        timeRemaining -= 1
     }
 
     private func sessionComplete() {
@@ -357,7 +370,7 @@ final class SessionEngine: ObservableObject {
 
     private func enterOvertime() {
         isOvertime = true
-        overtimeSeconds = 0
+        syncToClock()
         // Defensive: a fresh overtime never inherits a stale pending slot.
         notifications.cancelOvertimeReminder()
         if settings.notificationsEnabled {
@@ -396,7 +409,7 @@ final class SessionEngine: ObservableObject {
     /// unchanged. Called from the 60-second poll and from
     /// AppDelegate.applicationDidBecomeActive (fast recovery after sleep).
     func resyncIfDayChanged() {
-        let today = StatsStore.todayKey
+        let today = StatsStore.key(for: now())
         guard today != lastSyncedDayKey else { return }
         lastSyncedDayKey = today
         completedPomodoros = statsStore.todaySessions
@@ -668,7 +681,7 @@ final class SessionEngine: ObservableObject {
             timeRemainingAtSave: timeRemaining,
             overtimeSeconds: isOvertime ? overtimeSeconds : nil,
             pausedAt: pausedAtLocally,
-            savedAt: Date()
+            savedAt: now()
         )
         if let data = try? JSONEncoder().encode(snapshot) {
             defaults.set(data, forKey: Self.snapshotKey)
@@ -709,7 +722,7 @@ final class SessionEngine: ObservableObject {
     private func restoreSnapshot() {
         guard let data = defaults.data(forKey: Self.snapshotKey),
               let snapshot = try? JSONDecoder().decode(SessionSnapshot.self, from: data),
-              !snapshot.isExpired,
+              !snapshot.isExpired(at: now()),
               !snapshot.isScheduleFinished,
               let schedule = scheduleStore.schedule(id: snapshot.scheduleId),
               schedule.id == scheduleStore.active?.id,
@@ -731,22 +744,27 @@ final class SessionEngine: ObservableObject {
         sessionStartedAt = snapshot.startedAt
         sessionStartDuration = snapshot.durationSeconds
 
-        if snapshot.pausedAt != nil {
+        overtimeSeconds = snapshot.overtimeSeconds ?? 0
+        isOvertime = snapshot.overtimeSeconds != nil
+
+        if let pausedAt = snapshot.pausedAt {
             // Parked by a clean quit (or idle-pause): restore paused with
             // the exact countdown the user saw, then honor the toggle.
-            pausedAtLocally = snapshot.pausedAt
+            // The start is rebuilt from that countdown: versions that
+            // counted ticks saved the two out of step.
             timeRemaining = snapshot.timeRemainingAtSave
-            overtimeSeconds = snapshot.overtimeSeconds ?? 0
-            isOvertime = overtimeSeconds > 0
+            pausedAtLocally = pausedAt
+            let worked = isOvertime ? sessionStartDuration + overtimeSeconds : sessionStartDuration - timeRemaining
+            sessionStartedAt = pausedAt.addingTimeInterval(-Double(worked))
             isRunning = false
             pushMirror(paused: true)
             if resumeOnRelaunch { start() }
         } else {
-            // Crash: the wall clock decides; resume what's still live.
-            pausedAtLocally = nil
-            timeRemaining = snapshot.wallClockRemaining
-            overtimeSeconds = snapshot.overtimeSeconds ?? 0
-            isOvertime = overtimeSeconds > 0
+            // Crash: the wall clock decides; resume what's still live. A
+            // pause of zero length makes start() continue this session
+            // instead of beginning a new one.
+            timeRemaining = snapshot.wallClockRemaining(at: now())
+            pausedAtLocally = now()
             isRunning = false
             start()
         }

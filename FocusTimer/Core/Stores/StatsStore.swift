@@ -270,7 +270,7 @@ final class StatsStore: ObservableObject {
         Self.key(for: date)
     }
 
-    private static func key(for date: Date) -> String {
+    static func key(for date: Date) -> String {
         DateFormatter.yyyyMMdd.string(from: date)
     }
 
