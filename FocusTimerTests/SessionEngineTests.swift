@@ -3,8 +3,8 @@ import Foundation
 import UserNotifications
 @testable import FocusTimer
 
-/// SessionEngine behavior over isolated stores. Time is stepped with
-/// `tick()`, so no test waits on the real run timer.
+/// SessionEngine behavior over isolated stores and a clock the tests move
+/// by hand, so no test waits on the real run timer.
 @Suite("Session Engine")
 @MainActor
 struct SessionEngineTests {
@@ -22,7 +22,12 @@ struct SessionEngineTests {
         var idleSeconds: TimeInterval = 0
     }
 
+    private final class FakeClock {
+        var now = Date()
+    }
+
     private let input = FakeInput()
+    private let clock = FakeClock()
     private let sandbox: TestSandbox
     private let defaults: UserDefaults
     private let scheduleStore: ScheduleStore
@@ -42,7 +47,8 @@ struct SessionEngineTests {
     private func makeEngine() -> SessionEngine {
         SessionEngine(defaults: defaults, scheduleStore: scheduleStore, statsStore: statsStore,
                       settings: AppSettings(defaults: defaults), notifications: SilentNotifications(),
-                      idleSeconds: { [input] in input.idleSeconds })
+                      idleSeconds: { [input] in input.idleSeconds },
+                      now: { [clock] in clock.now })
     }
 
     private func makeEngine(running schedule: Schedule, autoAdvance: Bool = false) -> SessionEngine {
@@ -55,10 +61,15 @@ struct SessionEngineTests {
         return engine
     }
 
+    /// Lets time pass with the app awake but not ticking, then ticks once.
+    private func play(_ engine: SessionEngine, seconds: Int) {
+        clock.now += TimeInterval(seconds)
+        engine.tick()
+    }
+
     /// Runs the current step to its planned end.
     private func playStep(_ engine: SessionEngine) {
-        engine.timeRemaining = 0
-        engine.tick()
+        play(engine, seconds: engine.timeRemaining)
     }
 
     @Test func completedFocusIsRecordedAndAdvancesToTheBreak() {
@@ -73,12 +84,63 @@ struct SessionEngineTests {
 
     @Test func pausedSessionSurvivesRelaunch() {
         let engine = makeEngine(running: Schedule(name: "S", steps: [focus, shortBreak]))
-        engine.timeRemaining = 600
+        play(engine, seconds: 900)
         engine.prepareForTermination()
 
         let relaunched = makeEngine()
         #expect(relaunched.timeRemaining == 600)
         #expect(!relaunched.isRunning)
+    }
+
+    // MARK: - Countdown
+
+    @Test func countdownFollowsTheClockAcrossPauses() {
+        let engine = makeEngine(running: Schedule(name: "S", steps: [focus, shortBreak]))
+        play(engine, seconds: 300)
+        #expect(engine.timeRemaining == 1200)
+
+        clock.now += 60   // no tick before the pause
+        engine.pause()
+        #expect(engine.timeRemaining == 1140)
+
+        clock.now += 3600
+        engine.start()
+        play(engine, seconds: 40)
+        #expect(engine.timeRemaining == 1100)
+    }
+
+    @Test func lateTickEntersOvertimeWithTheTimeAlreadyWorked() {
+        var schedule = Schedule(name: "S", steps: [focus, shortBreak])
+        schedule.overtimeEnabled = true
+        let engine = makeEngine(running: schedule)
+        play(engine, seconds: 25 * 60 + 30)
+        #expect(engine.isOvertime)
+        #expect(engine.overtimeSeconds == 30)
+    }
+
+    @Test func overtimeContinuesAfterRelaunch() {
+        var schedule = Schedule(name: "S", steps: [focus, shortBreak])
+        schedule.overtimeEnabled = true
+        let engine = makeEngine(running: schedule)
+        playStep(engine)
+        play(engine, seconds: 60)
+        engine.prepareForTermination()
+
+        clock.now += 600
+        let relaunched = makeEngine()
+        #expect(relaunched.overtimeSeconds == 60)
+        relaunched.start()
+        play(relaunched, seconds: 60)
+        #expect(relaunched.overtimeSeconds == 120)
+    }
+
+    @Test func crashedSessionResumesWhereTheClockSays() {
+        _ = makeEngine(running: Schedule(name: "S", steps: [focus, shortBreak]))
+        clock.now += 300
+        let relaunched = makeEngine()
+        #expect(relaunched.isRunning)
+        play(relaunched, seconds: 60)
+        #expect(relaunched.timeRemaining == 25 * 60 - 360)
     }
 
     // MARK: - Skip
@@ -89,7 +151,7 @@ struct SessionEngineTests {
         let engine = makeEngine(running: schedule)
         playStep(engine)
         #expect(engine.isOvertime)
-        for _ in 0..<120 { engine.tick() }
+        play(engine, seconds: 120)
 
         engine.skip()
         #expect(statsStore.todaySessions == 1)
