@@ -68,11 +68,9 @@ final class SessionEngine: ObservableObject {
             // The settings pane edits the schedule's steps (labels,
             // durations, the break's existence) — the live step display
             // must follow. The editor is locked while running, so this
-            // is always the idle path; the index clamps for shape
-            // changes (e.g. the break's removal with the index at 1).
+            // is always the idle or paused path.
             guard !isRunning else { return }
-            let index = min(currentStepIndex, max(currentSchedule.steps.count - 1, 0))
-            applyStep(currentSchedule.steps[index], at: index)
+            followScheduleEdit(from: oldValue)
         }
     }
     @Published var currentStep: Step
@@ -523,6 +521,26 @@ final class SessionEngine: ObservableObject {
             updated.lastUsedLabel = trimmed
             currentSchedule = updated   // persists through didSet
         }
+    }
+
+    /// Brings the live step in line with an edited schedule. A paused
+    /// countdown survives every edit that leaves its own step's timing
+    /// alone (goal, name, labels, the other steps).
+    private func followScheduleEdit(from old: Schedule) {
+        if old.id == currentSchedule.id,
+           let before = old.step(id: currentStep.id),
+           let after = currentSchedule.step(id: currentStep.id) {
+            if before.minutes == after.minutes, before.kind == after.kind {
+                currentStep.label = after.label
+            } else {
+                applyStep(after, at: currentStepIndex)
+            }
+            return
+        }
+        // Another schedule, or the current step is gone (e.g. the break
+        // was removed while the index was at 1): clamp to what's left.
+        let index = min(currentStepIndex, max(currentSchedule.steps.count - 1, 0))
+        applyStep(currentSchedule.steps[index], at: index)
     }
 
     private func applyStep(_ step: Step, at index: Int) {

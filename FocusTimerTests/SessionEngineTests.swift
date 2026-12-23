@@ -109,4 +109,38 @@ struct SessionEngineTests {
         #expect(engine.isScheduleFinished)
         #expect(!engine.isRunning)
     }
+
+    // MARK: - Editing the schedule while paused
+
+    @Test func editsUnrelatedToTimingKeepThePausedCountdown() {
+        let engine = makeEngine(running: Schedule(name: "S", steps: [focus, shortBreak]))
+        engine.timeRemaining = 600
+        engine.pause()
+
+        engine.currentSchedule.dailyGoal = 5
+        engine.currentSchedule.name = "Renamed"
+        engine.currentSchedule.overtimeEnabled = true
+        engine.currentSchedule.steps[0].label = "Writing"
+        engine.currentSchedule.steps[1].minutes = 10
+
+        #expect(engine.timeRemaining == 600)
+        #expect(engine.currentStep.label == "Writing")
+        #expect(makeEngine().timeRemaining == 600)   // still restorable
+    }
+
+    @Test func changingTheCurrentStepsDurationAppliesIt() {
+        let engine = makeEngine(running: Schedule(name: "S", steps: [focus, shortBreak]))
+        engine.timeRemaining = 600
+        engine.pause()
+        engine.currentSchedule.steps[0].minutes = 30
+        #expect(engine.timeRemaining == 30 * 60)
+    }
+
+    @Test func removingTheCurrentBreakFallsBackToFocus() {
+        let engine = makeEngine(running: Schedule(name: "S", steps: [focus, shortBreak]))
+        playStep(engine)
+        engine.currentSchedule.steps = [focus]
+        #expect(engine.currentStep.kind == .work)
+        #expect(engine.timeRemaining == 25 * 60)
+    }
 }
