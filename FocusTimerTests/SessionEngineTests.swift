@@ -126,4 +126,23 @@ struct SessionEngineTests {
         #expect(engine.isRunning)
         #expect(engine.timeRemaining == 25 * 60)
     }
+
+    // MARK: - Relaunch
+
+    @Test func longBreakIsStillALongBreakAfterRelaunch() {
+        var schedule = Schedule(name: "S", steps: [focus, shortBreak])
+        schedule.longBreak = Step(label: "Long Break", minutes: 15, kind: .longBreak)
+        schedule.insertedLongBreakEvery = 1
+        let engine = makeEngine(running: schedule)
+        playStep(engine)
+        #expect(engine.currentStep.kind == .longBreak)
+        engine.start()
+        engine.prepareForTermination()
+
+        let relaunched = makeEngine()
+        #expect(relaunched.currentStep.kind == .longBreak)
+        relaunched.start()
+        playStep(relaunched)
+        #expect(statsStore.todaySessions == 1)   // the focus only
+    }
 }

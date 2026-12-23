@@ -18,6 +18,7 @@ struct SessionSnapshotTests {
         SessionSnapshot(
             scheduleId: UUID(),
             stepIndex: 0,
+            step: Step(label: "Focus", minutes: 25, kind: .work),
             completedWorkSteps: 1,
             accumulatedMinutes: 25,
             isScheduleFinished: false,
@@ -37,6 +38,15 @@ struct SessionSnapshotTests {
         let data = try JSONEncoder().encode(snapshot)
         let decoded = try JSONDecoder().decode(SessionSnapshot.self, from: data)
         #expect(decoded == snapshot)
+    }
+
+    @Test func snapshotWithoutAStepStillDecodes() throws {
+        // Written by 3.0.0 and earlier, read on the first launch after updating.
+        let data = try JSONEncoder().encode(makeSnapshot())
+        var json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        json["step"] = nil
+        let legacy = try JSONSerialization.data(withJSONObject: json)
+        #expect(try JSONDecoder().decode(SessionSnapshot.self, from: legacy).step == nil)
     }
 
     @Test func pausedSnapshotFreezesRemaining() {

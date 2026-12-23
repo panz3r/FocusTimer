@@ -621,6 +621,7 @@ final class SessionEngine: ObservableObject {
         let snapshot = SessionSnapshot(
             scheduleId: currentSchedule.id,
             stepIndex: currentStepIndex,
+            step: currentStep,
             completedWorkSteps: completedWorkSteps,
             accumulatedMinutes: accumulatedMinutes,
             isScheduleFinished: isScheduleFinished,
@@ -686,7 +687,7 @@ final class SessionEngine: ObservableObject {
 
         currentSchedule = schedule
         currentStepIndex = snapshot.stepIndex
-        currentStep = schedule.steps[snapshot.stepIndex]
+        currentStep = snapshot.step ?? schedule.steps[snapshot.stepIndex]
         completedWorkSteps = snapshot.completedWorkSteps
         accumulatedMinutes = snapshot.accumulatedMinutes
         taskLabel = snapshot.taskLabel
