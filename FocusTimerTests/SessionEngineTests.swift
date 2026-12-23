@@ -17,6 +17,12 @@ struct SessionEngineTests {
         func cancelOvertimeReminder() {}
     }
 
+    /// How long the user has been away, as the engine sees it.
+    private final class FakeInput {
+        var idleSeconds: TimeInterval = 0
+    }
+
+    private let input = FakeInput()
     private let sandbox: TestSandbox
     private let defaults: UserDefaults
     private let scheduleStore: ScheduleStore
@@ -35,7 +41,8 @@ struct SessionEngineTests {
     /// A second call over the same stores behaves like an app relaunch.
     private func makeEngine() -> SessionEngine {
         SessionEngine(defaults: defaults, scheduleStore: scheduleStore, statsStore: statsStore,
-                      settings: AppSettings(defaults: defaults), notifications: SilentNotifications())
+                      settings: AppSettings(defaults: defaults), notifications: SilentNotifications(),
+                      idleSeconds: { [input] in input.idleSeconds })
     }
 
     private func makeEngine(running schedule: Schedule, autoAdvance: Bool = false) -> SessionEngine {
@@ -168,6 +175,32 @@ struct SessionEngineTests {
         #expect(!engine.isScheduleFinished)
         #expect(engine.completedWorkSteps == 0)
         #expect(engine.timeRemaining == 30 * 60)
+    }
+
+    // MARK: - Idle
+
+    @Test func idleFocusPausesAndResumesOnReturn() {
+        let engine = makeEngine(running: Schedule(name: "S", steps: [focus, shortBreak]))
+        engine.idleDetectionEnabled = true
+
+        input.idleSeconds = 600
+        engine.checkIdle()
+        #expect(!engine.isRunning)
+
+        input.idleSeconds = 1
+        engine.checkIdle()
+        #expect(engine.isRunning)
+    }
+
+    @Test func breaksKeepRunningWhileTheUserIsAway() {
+        let engine = makeEngine(running: Schedule(name: "S", steps: [focus, shortBreak]), autoAdvance: true)
+        engine.idleDetectionEnabled = true
+        playStep(engine)
+        #expect(engine.currentStep.kind == .break)
+
+        input.idleSeconds = 600
+        engine.checkIdle()
+        #expect(engine.isRunning)
     }
 
     // MARK: - Relaunch

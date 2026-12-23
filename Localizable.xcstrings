@@ -957,12 +957,12 @@
         }
       }
     },
-    "Auto-pause after a stretch without input" : {
+    "Auto-pause focus after a stretch without input" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Pausa automatica dopo un po' senza input"
+            "value" : "Pausa automatica del focus dopo un po' senza input"
           }
         }
       }

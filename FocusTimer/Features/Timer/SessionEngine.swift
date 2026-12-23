@@ -1,6 +1,5 @@
 import Foundation
 import Combine
-import CoreGraphics
 import SwiftUI
 import UserNotifications
 
@@ -55,6 +54,8 @@ final class SessionEngine: ObservableObject {
     private let statsStore: StatsStore
     private let settings: AppSettings
     private let notifications: SessionNotifying
+    /// Seconds since the user last touched the Mac.
+    private let idleSeconds: () -> TimeInterval
 
     /// Session lifecycle + mirror + stats events.
     let events = PassthroughSubject<SessionEngineEvent, Never>()
@@ -138,12 +139,14 @@ final class SessionEngine: ObservableObject {
     /// Dependencies are injectable so tests drive an engine over isolated
     /// stores; the app singleton uses the shared ones.
     init(defaults: UserDefaults, scheduleStore: ScheduleStore, statsStore: StatsStore,
-         settings: AppSettings, notifications: SessionNotifying) {
+         settings: AppSettings, notifications: SessionNotifying,
+         idleSeconds: @escaping () -> TimeInterval = UserInput.secondsSinceLast) {
         self.defaults = defaults
         self.scheduleStore = scheduleStore
         self.statsStore = statsStore
         self.settings = settings
         self.notifications = notifications
+        self.idleSeconds = idleSeconds
         let ud = defaults
 
         autoAdvance = ud.object(forKey: UserDefaultsKeys.autoAdvance) as? Bool ?? true
@@ -237,14 +240,14 @@ final class SessionEngine: ObservableObject {
         pausedDueToIdle = false
     }
 
-    private func checkIdle() {
-        let mouseIdle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .mouseMoved)
-        let keyIdle   = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown)
-        let idleSecs  = min(mouseIdle, keyIdle)
+    /// Fired by the idle monitor; internal so tests can call it directly.
+    /// Only focus pauses: stepping away is what a break is for.
+    func checkIdle() {
+        let idleSecs = idleSeconds()
 
         if pausedDueToIdle {
             if idleSecs < 5.0 { start() } // user returned — auto-resume
-        } else if isRunning, idleSecs >= Double(idlePauseThreshold * 60) {
+        } else if isRunning, currentStep.kind == .work, idleSecs >= Double(idlePauseThreshold * 60) {
             pausedDueToIdle = true
             pauseForIdle()
         }
