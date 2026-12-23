@@ -50,7 +50,7 @@
 - **Long-break cadence** — an automatic long break replaces the next break after every N work steps
 - **Repeat modes** — run always, a fixed number of cycles, or against a total-minutes budget (the final step is trimmed to fit)
 - **Auto-advance** — transitions automatically between steps
-- **Idle detection** — auto-pauses when you step away, auto-resumes when you return
+- **Idle detection** — auto-pauses focus when you step away, auto-resumes when you return; breaks keep running
 
 ### Task management
 - **Task label** — name what you're working on; shows next to the timer in the menu bar
