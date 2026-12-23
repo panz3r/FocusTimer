@@ -2,7 +2,7 @@ import Testing
 import Foundation
 @testable import FocusTimer
 
-/// 2.2.1: the releases-page fallback derives from the configured
+/// the releases-page fallback derives from the configured
 /// update.apiURL — no hard-coded repo anywhere.
 @Suite("Update API Fallback")
 struct UpdateApiFallbackTests {

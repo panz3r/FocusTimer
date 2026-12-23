@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// Phase 2: components shared by the popover (ContentView) and the main
-/// window (MainWindowView). Both compose these; the two bodies only differ
-/// in sizing/layout, not in the pieces.
+/// The timer pieces of the popover — the app's single timer surface
+/// (menu bar entry point).
 ///
 /// Easter-egg state (ring taps, secret status) is ring-local and lives
 /// inside TimerRingView.
@@ -75,7 +74,7 @@ struct TimerHeaderBar: View {
                 Button {
                     // The header bar only carries the engine; fetch the
                     // settings singleton for the settings window.
-                    SettingsWindowController.shared.open(
+                    ModernSettingsWindowController.shared.open(
                         engine: SessionEngine.shared,
                         settings: AppSettings.shared
                     )
@@ -142,7 +141,7 @@ struct TaskLabelField: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .background(Color(NSColor.controlBackgroundColor))
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 7))
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 7))
@@ -166,6 +165,7 @@ struct TimerRingView: View {
     @State private var glowOpacity: Double
     @State private var ringTapCount = 0
     @State private var secretActive = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(engine: SessionEngine, size: CGFloat, trackWidth: CGFloat, glowWidth: CGFloat,
          blurRadius: CGFloat, timeFontSize: CGFloat, statusFont: Font,
@@ -196,16 +196,16 @@ struct TimerRingView: View {
                 .frame(width: size, height: size)
                 .rotationEffect(.degrees(-90))
                 .blur(radius: blurRadius)
-                .animation(.linear(duration: 0.9), value: engine.progress)
+                .animation(reduceMotion ? nil : .linear(duration: 0.9), value: engine.progress)
 
             Circle()
                 .trim(from: 0, to: engine.progress)
                 .stroke(color, style: StrokeStyle(lineWidth: trackWidth, lineCap: .round))
                 .frame(width: size, height: size)
                 .rotationEffect(.degrees(-90))
-                .animation(.linear(duration: 0.9), value: engine.progress)
+                .animation(reduceMotion ? nil : .linear(duration: 0.9), value: engine.progress)
 
-            // Overtime overlay (2.1.0): purple ring filling with the
+            // Overtime overlay: purple ring filling with the
             // overtime's own progress while the base ring stays full.
             if engine.isOvertime {
                 Circle()
@@ -213,12 +213,12 @@ struct TimerRingView: View {
                     .stroke(.purple, style: StrokeStyle(lineWidth: trackWidth, lineCap: .round))
                     .frame(width: size, height: size)
                     .rotationEffect(.degrees(-90))
-                    .animation(.linear(duration: 0.9), value: engine.overtimeProgress)
+                    .animation(reduceMotion ? nil : .linear(duration: 0.9), value: engine.overtimeProgress)
             }
 
             VStack(spacing: 6) {
                 if engine.isOvertime {
-                    // Overtime layout (2.1.0): the PLANNED duration moves
+                    // Overtime layout: the PLANNED duration moves
                     // above, smaller; the big counter ticks the overtime.
                     Text(engine.plannedFormatted)
                         .font(.system(size: timeFontSize * 0.4, weight: .thin, design: .monospaced))
@@ -228,7 +228,7 @@ struct TimerRingView: View {
                 Text(engine.isOvertime ? engine.overtimeFormatted : engine.formattedTime)
                     .font(.system(size: timeFontSize, weight: .thin, design: .monospaced))
                     .contentTransition(.numericText(countsDown: !engine.isOvertime))
-                    .animation(.spring(response: 0.25, dampingFraction: 0.9),
+                    .animation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.9),
                                value: engine.isOvertime ? engine.overtimeFormatted : engine.formattedTime)
 
                 Text(statusLabel)
@@ -242,8 +242,13 @@ struct TimerRingView: View {
         // Pulse the glow while running
         .onChange(of: engine.isRunning) { _, running in
             if running {
-                withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) {
+                if reduceMotion {
+                    // Reduce Motion: static glow, no repeating pulse.
                     glowOpacity = 0.45
+                } else {
+                    withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) {
+                        glowOpacity = 0.45
+                    }
                 }
             } else {
                 withAnimation(.easeOut(duration: 0.4)) { glowOpacity = 0.0 }
@@ -288,6 +293,9 @@ struct StepDotsRow: View {
 
     private var color: Color { schedule.steps.first?.kind.defaultColor ?? .red }
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
+
     var body: some View {
         Group {
             if let cadence = schedule.insertedLongBreakEvery, schedule.hasLongBreak {
@@ -295,10 +303,10 @@ struct StepDotsRow: View {
                     ForEach(0..<cadence, id: \.self) { i in
                         let filled = i < (completedWorkSteps % cadence)
                         Circle()
-                            .fill(filled ? color : Color.secondary.opacity(0.25))
+                            .fill(filled ? color : Color.secondary.opacity(contrast == .increased ? 0.45 : 0.25))
                             .frame(width: dotSize, height: dotSize)
                             .scaleEffect(filled ? 1.25 : 1.0)
-                            .animation(.spring(response: 0.3, dampingFraction: 0.5), value: filled)
+                            .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.5), value: filled)
                     }
                 }
             }
@@ -325,7 +333,7 @@ struct ScheduleCaptionView: View {
     }
 }
 
-/// Area 3: a session running on another Mac (shown while this one is idle).
+/// a session running on another Mac (shown while this one is idle).
 struct RemoteSessionCaptionView: View {
     @ObservedObject var coordinator: SyncCoordinator
     @ObservedObject var engine: SessionEngine
@@ -360,59 +368,67 @@ struct TimerControlsRow: View {
     var spacing: CGFloat = 14
     var controlSize: ControlSize = .regular
     var minWidth: CGFloat = 56
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var color: Color { engine.currentStep.kind.defaultColor }
 
     var body: some View {
-        if engine.isOvertime {
-            // Overtime controls (2.1.0): Done/Next replace Start/Skip —
-            // both record planned + overtime; Reset keeps its
-            // abort-without-recording semantics.
-            HStack(spacing: spacing) {
-                Button("Reset") { engine.reset() }
-                    .buttonStyle(.bordered)
+        // The timer's primary controls — Apple's "most important
+        // functional element" — in one glass container so adjacent
+        // buttons blend their glass.
+        GlassEffectContainer(spacing: spacing) {
+            if engine.isOvertime {
+                // Overtime controls: Done/Next replace Start/Skip —
+                // both record planned + overtime; Reset keeps its
+                // abort-without-recording semantics.
+                HStack(spacing: spacing) {
+                    Button("Reset") { engine.reset() }
+                        .buttonStyle(.glass)
+                        .controlSize(controlSize)
+
+                    Button {
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.7)) { engine.done() }
+                    } label: {
+                        Text("Done")
+                            .frame(minWidth: minWidth)
+                            .foregroundStyle(.white)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(.purple)
                     .controlSize(controlSize)
 
-                Button {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { engine.done() }
-                } label: {
-                    Text("Done")
-                        .frame(minWidth: minWidth)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.purple)
-                .controlSize(controlSize)
-
-                Button {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { engine.next() }
-                } label: {
-                    Text("Next")
-                        .frame(minWidth: minWidth)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(controlSize)
-            }
-        } else {
-            HStack(spacing: spacing) {
-                Button("Reset") { engine.reset() }
-                    .buttonStyle(.bordered)
+                    Button {
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.7)) { engine.next() }
+                    } label: {
+                        Text("Next")
+                            .frame(minWidth: minWidth)
+                    }
+                    .buttonStyle(.glass)
                     .controlSize(controlSize)
-
-                Button {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { engine.toggleTimer() }
-                } label: {
-                    Text(engine.isRunning ? "Pause" : "Start")
-                        .frame(minWidth: minWidth)
-                        .contentTransition(.interpolate)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(color)
-                .controlSize(controlSize)
-                .animation(.easeInOut(duration: 0.2), value: color)
+            } else {
+                HStack(spacing: spacing) {
+                    Button("Reset") { engine.reset() }
+                        .buttonStyle(.glass)
+                        .controlSize(controlSize)
 
-                Button("Skip") { engine.skip() }
-                    .buttonStyle(.bordered)
+                    Button {
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.7)) { engine.toggleTimer() }
+                    } label: {
+                        Text(engine.isRunning ? "Pause" : "Start")
+                            .frame(minWidth: minWidth)
+                            .contentTransition(.interpolate)
+                            .foregroundStyle(.white)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(color)
                     .controlSize(controlSize)
+                    .animation(.easeInOut(duration: 0.2), value: color)
+
+                    Button("Skip") { engine.skip() }
+                        .buttonStyle(.glass)
+                        .controlSize(controlSize)
+                }
             }
         }
     }
@@ -422,7 +438,7 @@ struct TimerControlsRow: View {
 
 struct GoalFooterView: View {
     @ObservedObject var engine: SessionEngine
-    var showsQuitButton = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var color: Color { engine.currentStep.kind.defaultColor }
 
@@ -431,35 +447,26 @@ struct GoalFooterView: View {
         let goal    = engine.dailyGoal
         let reached = done >= goal
 
-        return VStack(spacing: 6) {
+        return VStack(spacing: 8) {
             HStack {
                 Image(systemName: reached ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(reached ? .green : color)
                     .font(.caption)
 
-                // Unit-aware (2.3.0): sessions or total focus minutes
-                // (overtime included — the 2.1.0 semantics).
+                // Unit-aware: sessions or total focus minutes
+                // (overtime included).
                 if engine.currentSchedule.goalUnit == .focusMinutes {
                     Text(reached ? "Goal reached · \(goal) min" : "\(done) of \(goal) min today")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .contentTransition(.numericText())
-                        .animation(.spring(response: 0.4), value: done)
+                        .animation(reduceMotion ? nil : .spring(response: 0.4), value: done)
                 } else {
                     Text(reached ? "Goal reached · \(done) sessions" : "\(done) of \(goal) sessions today")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .contentTransition(.numericText())
-                        .animation(.spring(response: 0.4), value: done)
-                }
-
-                Spacer()
-
-                if showsQuitButton {
-                    Button("Quit") { NSApplication.shared.terminate(nil) }
-                        .buttonStyle(.plain)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .animation(reduceMotion ? nil : .spring(response: 0.4), value: done)
                 }
             }
 
@@ -474,11 +481,15 @@ struct GoalFooterView: View {
                             width: min(geo.size.width * CGFloat(done) / CGFloat(max(goal, 1)), geo.size.width),
                             height: 3
                         )
-                        .animation(.spring(response: 0.5, dampingFraction: 0.8), value: done)
+                        .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.8), value: done)
                 }
             }
             .frame(height: 3)
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        // The day's goal as a glass card at the popover's bottom.
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -489,14 +500,24 @@ struct UpdateBannersView: View {
     @ObservedObject var autoUpdater: AutoUpdater
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 10) {
             if let ver = updater.availableVersion { updateBanner(ver) }
             if let inc = updater.incompatibleUpdate { incompatibleBanner(inc) }
             if case .failed(let msg) = autoUpdater.phase { errorBanner(msg) }
         }
     }
 
-    /// OS-incompatible update (2.2.0): informational only — no install
+    /// Whether any banner would render — the popover keeps the view out
+    /// of the layout entirely when idle (a zero-height child still earns
+    /// double VStack spacing above and below).
+    static func hasContent(updater: UpdateChecker, autoUpdater: AutoUpdater) -> Bool {
+        if updater.availableVersion != nil { return true }
+        if updater.incompatibleUpdate != nil { return true }
+        if case .failed = autoUpdater.phase { return true }
+        return false
+    }
+
+    /// OS-incompatible update: informational only — no install
     /// action, the running app stays untouched.
     private func incompatibleBanner(_ info: (version: String, requires: String)) -> some View {
         HStack(spacing: 5) {
@@ -505,10 +526,9 @@ struct UpdateBannersView: View {
                 .font(.caption2)
         }
         .foregroundStyle(.secondary)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 6)
-        .background(Color.secondary.opacity(0.15))
-        .clipShape(RoundedRectangle(cornerRadius: 7))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func updateBanner(_ ver: String) -> some View {
@@ -528,30 +548,24 @@ struct UpdateBannersView: View {
                         Image(systemName: "arrow.down.circle")
                         Text("v\(ver) available — Update Now")
                     }
-                    .font(.caption2)
-                    .foregroundStyle(.white.opacity(0.85))
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-                    .background(Color.blue.opacity(0.75))
-                    .clipShape(RoundedRectangle(cornerRadius: 7))
                 }
                 .buttonStyle(.plain)
 
             case .downloading(let p):
-                VStack(spacing: 3) {
+                VStack(spacing: 4) {
                     Text("Downloading… \(Int(p * 100))%")
                         .font(.caption2)
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(.white)
                     GeometryReader { geo in
                         Capsule().fill(Color.white.opacity(0.35)).frame(height: 3)
                         Capsule().fill(Color.white).frame(width: geo.size.width * p, height: 3)
                     }
                     .frame(height: 3)
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(Color.blue.opacity(0.75))
-                .clipShape(RoundedRectangle(cornerRadius: 7))
+                .frame(maxWidth: .infinity)
 
             case .installing:
                 HStack(spacing: 5) {
@@ -559,16 +573,16 @@ struct UpdateBannersView: View {
                     Text("Installing…")
                 }
                 .font(.caption2)
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
-                .background(Color.blue.opacity(0.75))
-                .clipShape(RoundedRectangle(cornerRadius: 7))
 
             case .failed:
                 EmptyView()
             }
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .glassEffect(.regular.tint(.blue), in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func errorBanner(_ msg: String) -> some View {
@@ -584,10 +598,9 @@ struct UpdateBannersView: View {
             .font(.caption2.weight(.bold))
         }
         .font(.caption2)
-        .foregroundStyle(.white.opacity(0.9))
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(Color.red.opacity(0.75))
-        .clipShape(RoundedRectangle(cornerRadius: 7))
+        .foregroundStyle(.white)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .glassEffect(.regular.tint(.red), in: RoundedRectangle(cornerRadius: 12))
     }
 }

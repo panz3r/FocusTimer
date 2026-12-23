@@ -1,90 +1,113 @@
 import SwiftUI
-import Charts
 
-/// Stats window shell: header (export menu + range picker), tab bar, and
-/// the three tab panes (each in its own file). `range` is shared by the
-/// Overview and Patterns panes.
+/// Stats window shell: a period sidebar (Weather-style — each row is the
+/// period plus its snapshot) and a scrollable detail of paired cards.
+/// The toolbar is bridged into the AppKit titlebar (the Settings recipe):
+/// sidebar toggle + export only.
 struct StatsView: View {
     @ObservedObject private var statsStore = StatsStore.shared
-    @State private var tab: Tab = .overview
-    @State private var range: Int = 28
+    @State private var period: Period = .oneWeek
+    @State private var detailWidth: CGFloat = 0
 
-    enum Tab: String, CaseIterable {
-        case overview  = "Overview"
-        case patterns  = "Patterns"
-        case log       = "Session Log"
+    /// The stats window's view range. Raw value = day count.
+    enum Period: Int, CaseIterable, Identifiable {
+        case oneWeek = 7
+        case twoWeeks = 14
+        case fourWeeks = 28
+
+        var id: Int { rawValue }
+        var days: Int { rawValue }
 
         var localizedName: LocalizedStringKey {
             switch self {
-            case .overview: return "Overview"
-            case .patterns: return "Patterns"
-            case .log:      return "Session Log"
+            case .oneWeek:   return "1 week"
+            case .twoWeeks:  return "2 weeks"
+            case .fourWeeks: return "4 weeks"
             }
         }
     }
 
-    private var data: [StatsStore.DayStat] { StatsStore.shared.history(days: range) }
+    private var range: Int { period.days }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            Divider()
-            tabBar
-            Divider()
-            if tab == .overview {
-                StatsOverviewView(range: range)
-                    .overlay(alignment: .bottom) { Divider() }
-                StatsFooterView(data: data, range: range)
-            } else if tab == .patterns {
-                StatsPatternsView(range: range)
-            } else {
-                StatsLogView(range: range)
+        NavigationSplitView {
+            List(selection: $period) {
+                ForEach(Period.allCases) { period in
+                    let data = StatsStore.shared.history(days: period.days)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(period.localizedName)
+                        HStack(spacing: 4) {
+                            Text("\(data.reduce(0) { $0 + $1.sessions })")
+                                .font(.caption.weight(.semibold))
+                            Text("sessions")
+                            Spacer(minLength: 12)
+                            Text(StatsFormatting.hours(data.reduce(0) { $0 + $1.focusMinutes }))
+                                .font(.caption.weight(.semibold))
+                            Text("Focus Time").textCase(.lowercase)
+                        }
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    }
+                    .tag(period)
+                }
+            }
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 220, ideal: 240, max: 280)
+        } detail: {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 16) {
+                    StatsSummaryRow(range: range)
+                    statsModuleArea
+                    StatsLogCard(range: range)
+                }
+                .padding(16)
+                // One content column at every width — centered.
+                .frame(maxWidth: 760)
+                .frame(maxWidth: .infinity)
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Menu {
+                    Button("JSON backup…") { SessionExport.runExportDialog(.jsonBackup) }
+                    Button("CSV…") { SessionExport.runExportDialog(.csv) }
+                    Button("Markdown summary…") { SessionExport.runExportDialog(.markdown) }
+                } label: {
+                    Image(systemName: "square.and.arrow.up")
+                }
+                .help("Export…")
             }
         }
-        .frame(width: 500)
     }
 
-    // MARK: - Header
+    // MARK: - Chart card rows
 
-    private var header: some View {
-        HStack {
-            Text("Stats History")
-                .font(.title2.weight(.semibold))
-            Spacer()
-            Menu {
-                Button("JSON backup…") { SessionExport.runExportDialog(.jsonBackup) }
-                Button("CSV…") { SessionExport.runExportDialog(.csv) }
-                Button("Markdown summary…") { SessionExport.runExportDialog(.markdown) }
-            } label: {
-                Image(systemName: "square.and.arrow.up")
+    /// Pairs above the single-column floor, stacked below it — cards never
+    /// squash. Each Grid keeps its pair at coherent heights.
+    @ViewBuilder
+    private var statsModuleArea: some View {
+        if detailWidth >= 560 {
+            Grid(horizontalSpacing: 16, verticalSpacing: 16) {
+                GridRow {
+                    StatsActivityCard(range: range)
+                    StatsFocusTimeCard(range: range)
+                }
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .frame(width: 22)
-            .help("Export…")
-
-            Picker("", selection: $range) {
-                Text("1 week").tag(7)
-                Text("2 weeks").tag(14)
-                Text("4 weeks").tag(28)
+            Grid(horizontalSpacing: 16, verticalSpacing: 16) {
+                GridRow {
+                    StatsPatternsCard(range: range)
+                    StatsOvertimeCard(range: range)
+                }
             }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            .frame(width: 100)
+        } else {
+            VStack(alignment: .leading, spacing: 16) {
+                StatsActivityCard(range: range)
+                StatsFocusTimeCard(range: range)
+                StatsPatternsCard(range: range)
+                StatsOvertimeCard(range: range)
+            }
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 16)
-    }
-
-    // MARK: - Tab bar
-
-    private var tabBar: some View {
-        Picker("", selection: $tab) {
-            ForEach(Tab.allCases, id: \.self) { Text($0.localizedName).tag($0) }
-        }
-        .pickerStyle(.segmented)
-        .padding(.horizontal, 24)
-        .padding(.vertical, 10)
     }
 }
 
@@ -94,41 +117,5 @@ enum StatsFormatting {
         if minutes < 60 { return "\(minutes)m" }
         let h = minutes / 60, m = minutes % 60
         return m == 0 ? "\(h)h" : "\(h)h \(m)m"
-    }
-}
-
-/// Bottom footer with aggregate stats (shown on the Overview and Patterns
-/// tabs).
-struct StatsFooterView: View {
-    let data: [StatsStore.DayStat]
-    let range: Int
-
-    var body: some View {
-        HStack(spacing: 24) {
-            footerStat("Avg / active day", avgPerActiveDay)
-            footerStat("Active days", "\(data.filter { $0.sessions > 0 }.count) of \(range)")
-            footerStat("Total focus", StatsFormatting.hours(data.reduce(0) { $0 + $1.focusMinutes }))
-            Spacer()
-            Button("Quit") { NSApplication.shared.terminate(nil) }
-                .buttonStyle(.plain)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 12)
-    }
-
-    private func footerStat(_ label: LocalizedStringKey, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(.caption.weight(.semibold))
-            Text(label).font(.caption2).foregroundStyle(.secondary)
-        }
-    }
-
-    private var avgPerActiveDay: String {
-        let active = data.filter { $0.sessions > 0 }
-        guard !active.isEmpty else { return "—" }
-        let avg = Double(active.reduce(0) { $0 + $1.sessions }) / Double(active.count)
-        return String(format: "%.1f", avg)
     }
 }

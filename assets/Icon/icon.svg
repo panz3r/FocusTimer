@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="linear-gradient-1" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#191920"/>
+      <stop offset="0.5" stop-color="#14141a"/>
+      <stop offset="1" stop-color="#0f0f13"/>
+    </linearGradient>
+    <filter id="filter-1" filterUnits="userSpaceOnUse" x="184" y="125.5" width="656" height="746.5" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="14"/><feOffset dx="0" dy="10" result="shadow"/><feFlood flood-color="#000000" flood-opacity="0.55"/><feComposite in2="shadow" operator="in" result="paint"/><feMerge><feMergeNode in="paint"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="linear-gradient-2" x1="464" y1="187" x2="502.4" y2="263.8" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#606772"/>
+      <stop offset="0.35" stop-color="#eef2f6"/>
+      <stop offset="0.65" stop-color="#7b838e"/>
+      <stop offset="1" stop-color="#3d434c"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-3" x1="492" y1="246" x2="523.22" y2="285.024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#606772"/>
+      <stop offset="0.35" stop-color="#eef2f6"/>
+      <stop offset="0.65" stop-color="#7b838e"/>
+      <stop offset="1" stop-color="#3d434c"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-4" x1="470" y1="220" x2="496.069" y2="280.828" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#606772"/>
+      <stop offset="0.35" stop-color="#eef2f6"/>
+      <stop offset="0.65" stop-color="#7b838e"/>
+      <stop offset="1" stop-color="#3d434c"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-5" x1="711.065" y1="328.671" x2="717.793" y2="377.16" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#606772"/>
+      <stop offset="0.35" stop-color="#eef2f6"/>
+      <stop offset="0.65" stop-color="#7b838e"/>
+      <stop offset="1" stop-color="#3d434c"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-6" x1="717.319" y1="285.858" x2="697.715" y2="351.649" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#606772"/>
+      <stop offset="0.35" stop-color="#eef2f6"/>
+      <stop offset="0.65" stop-color="#7b838e"/>
+      <stop offset="1" stop-color="#3d434c"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-7" x1="320.2" y1="324.8" x2="703.8" y2="763.2" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#aeb6c2"/>
+      <stop offset="0.22" stop-color="#f2f5f8"/>
+      <stop offset="0.45" stop-color="#7c8592"/>
+      <stop offset="0.72" stop-color="#dce2e8"/>
+      <stop offset="1" stop-color="#49505a"/>
+    </linearGradient>
+    <radialGradient id="radial-gradient-1" cx="492.48" cy="485.44" r="302.56" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.7" stop-color="#f5f6f8"/>
+      <stop offset="1" stop-color="#e3e6eb"/>
+    </radialGradient>
+    <filter id="filter-2" filterUnits="userSpaceOnUse" x="481.975" y="435.954" width="175.385" height="138.071" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="3"/><feOffset dx="0" dy="3" result="shadow"/><feFlood flood-color="#000000" flood-opacity="0.28"/><feComposite in2="shadow" operator="in" result="paint"/><feMerge><feMergeNode in="paint"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <clipPath id="clip-path-1">
+      <path d="M500.8 259.2 L523.2 259.2 L523.2 642.8 L500.8 642.8 Z"/>
+    </clipPath>
+    <filter id="filter-3" filterUnits="userSpaceOnUse" x="490" y="296.25" width="44" height="309.5" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="3"/><feOffset dx="0" dy="3" result="shadow"/><feFlood flood-color="#000000" flood-opacity="0.28"/><feComposite in2="shadow" operator="in" result="paint"/><feMerge><feMergeNode in="paint"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <title>stopwatch-icon-2.svg</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <g id="layer-background" display="none">
+      <path d="M226 0 L798 0 C922.816 0 1024 101.184 1024 226 L1024 798 C1024 922.816 922.816 1024 798 1024 L226 1024 C101.184 1024 0 922.816 0 798 L0 226 C0 101.184 101.184 0 226 0 Z" fill="url(#linear-gradient-1)"/>
+    </g>
+    <g filter="url(#filter-1)">
+      <g id="layer-stopwatch">
+        <g id="layer-stopwatch-body" display="none">
+          <path d="M464 235 C464 208.49 485.49 187 512 187 C538.51 187 560 208.49 560 235" fill="none" stroke="url(#linear-gradient-2)" stroke-width="15" stroke-linecap="round" display="none"/>
+          <path d="M472 235 C472 212.909 489.909 195 512 195 C534.091 195 552 212.909 552 235" fill="none" stroke="#1b1e24" stroke-width="6" stroke-linecap="round" display="none"/>
+          <path d="M496 246 L528 246 C530.209 246 532 247.791 532 250 L532 274 C532 276.209 530.209 278 528 278 L496 278 C493.791 278 492 276.209 492 274 L492 250 C492 247.791 493.791 246 496 246 Z" fill="url(#linear-gradient-3)"/>
+          <g>
+            <path d="M484 220 L540 220 C547.732 220 554 226.268 554 234 L554 242 C554 249.732 547.732 256 540 256 L484 256 C476.268 256 470 249.732 470 242 L470 234 C470 226.268 476.268 220 484 220 Z" fill="url(#linear-gradient-4)"/>
+            <line x1="488" y1="223" x2="488" y2="253" fill="#000000" stroke="#4d545e" stroke-width="3" stroke-linecap="round" display="none"/>
+            <line x1="500" y1="222" x2="500" y2="254" fill="#000000" stroke="#4d545e" stroke-width="3" stroke-linecap="round" display="none"/>
+            <line x1="512" y1="222" x2="512" y2="254" fill="#000000" stroke="#4d545e" stroke-width="3" stroke-linecap="round" display="none"/>
+            <line x1="524" y1="222" x2="524" y2="254" fill="#000000" stroke="#4d545e" stroke-width="3" stroke-linecap="round" display="none"/>
+            <line x1="536" y1="223" x2="536" y2="253" fill="#000000" stroke="#4d545e" stroke-width="3" stroke-linecap="round" display="none"/>
+          </g>
+          <g>
+            <path d="M713.295 330.678 L732.617 348.075 C733.848 349.184 733.947 351.081 732.839 352.312 L711.426 376.093 C710.318 377.324 708.421 377.423 707.19 376.315 L687.868 358.917 C686.637 357.809 686.537 355.912 687.646 354.681 L709.058 330.9 C710.167 329.669 712.063 329.569 713.295 330.678 Z" fill="url(#linear-gradient-5)"/>
+            <path d="M726.979 294.557 L767.109 330.69 C772.445 335.494 772.876 343.714 768.071 349.05 L760.042 357.967 C755.238 363.303 747.018 363.734 741.682 358.929 L701.552 322.796 C696.217 317.992 695.786 309.772 700.59 304.437 L708.62 295.519 C713.424 290.183 721.644 289.753 726.979 294.557 Z" fill="url(#linear-gradient-6)"/>
+            <line x1="728.688" y1="300.132" x2="707.276" y2="323.913" fill="#000000" stroke="#4d545e" stroke-width="3" stroke-linecap="round" display="none"/>
+            <line x1="737.531" y1="306.749" x2="714.781" y2="332.016" fill="#000000" stroke="#4d545e" stroke-width="3" stroke-linecap="round" display="none"/>
+            <line x1="745.706" y1="314.11" x2="722.956" y2="339.377" fill="#000000" stroke="#4d545e" stroke-width="3" stroke-linecap="round" display="none"/>
+            <line x1="753.881" y1="321.47" x2="731.13" y2="346.737" fill="#000000" stroke="#4d545e" stroke-width="3" stroke-linecap="round" display="none"/>
+            <line x1="761.386" y1="329.574" x2="739.974" y2="353.354" fill="#000000" stroke="#4d545e" stroke-width="3" stroke-linecap="round" display="none"/>
+          </g>
+          <circle cx="512" cy="544" r="274" fill="url(#linear-gradient-7)"/>
+          <circle cx="512" cy="544" r="256" fill="#999999"/>
+        </g>
+        <g id="layer-screen" display="none">
+          <circle cx="512" cy="544" r="244" fill="url(#radial-gradient-1)"/>
+        </g>
+        <g id="layer-sub-screens" display="none">
+          <g id="sub-screen-top">
+            <path d="M568 424 C568 454.928 542.928 480 512 480 C481.072 480 456 454.928 456 424 C456 393.072 481.072 368 512 368 C542.928 368 568 393.072 568 424 Z" fill="none" stroke="#cfd4dc" stroke-width="1.5" stroke-dasharray="3 4"/>
+            <text transform="matrix(1 0 0 1 512 388)" x="0" y="0" xml:space="preserve" font-family="&apos;-apple-system&apos;, sans-serif" font-size="19" font-weight="600" fill="#9aa0a8" text-anchor="middle"><tspan x="0" y="0">30</tspan></text>
+            <text transform="matrix(1 0 0 1 544 414)" x="0" y="0" xml:space="preserve" font-family="&apos;-apple-system&apos;, sans-serif" font-size="19" font-weight="600" fill="#9aa0a8" text-anchor="middle"><tspan x="0" y="0">05</tspan></text>
+            <text transform="matrix(1 0 0 1 536 450)" x="0" y="0" xml:space="preserve" font-family="&apos;-apple-system&apos;, sans-serif" font-size="19" font-weight="600" fill="#9aa0a8" text-anchor="middle"><tspan x="0" y="0">10</tspan></text>
+            <text transform="matrix(1 0 0 1 512 464)" x="0" y="0" xml:space="preserve" font-family="&apos;-apple-system&apos;, sans-serif" font-size="19" font-weight="600" fill="#9aa0a8" text-anchor="middle"><tspan x="0" y="0">15</tspan></text>
+            <text transform="matrix(1 0 0 1 488 450)" x="0" y="0" xml:space="preserve" font-family="&apos;-apple-system&apos;, sans-serif" font-size="19" font-weight="600" fill="#9aa0a8" text-anchor="middle"><tspan x="0" y="0">20</tspan></text>
+            <text transform="matrix(1 0 0 1 480 414)" x="0" y="0" xml:space="preserve" font-family="&apos;-apple-system&apos;, sans-serif" font-size="19" font-weight="600" fill="#9aa0a8" text-anchor="middle"><tspan x="0" y="0">25</tspan></text>
+            <line x1="512" y1="430" x2="512" y2="392" fill="#000000" stroke="#4d535c" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="512" cy="424" r="4.5" fill="#4d535c"/>
+          </g>
+          <g id="sub-screen-bottom">
+            <path d="M568 652 C568 682.928 542.928 708 512 708 C481.072 708 456 682.928 456 652 C456 621.072 481.072 596 512 596 C542.928 596 568 621.072 568 652 Z" fill="none" stroke="#e2e6ec" stroke-width="1.5" stroke-dasharray="3 4"/>
+            <text transform="matrix(1 0 0 1 512 616)" x="0" y="0" xml:space="preserve" font-family="&apos;-apple-system&apos;, sans-serif" font-size="19" font-weight="500" fill="#c7ccd2" text-anchor="middle"><tspan x="0" y="0">60</tspan></text>
+            <text transform="matrix(1 0 0 1 546 646)" x="0" y="0" xml:space="preserve" font-family="&apos;-apple-system&apos;, sans-serif" font-size="19" font-weight="500" fill="#c7ccd2" text-anchor="middle"><tspan x="0" y="0">15</tspan></text>
+            <text transform="matrix(1 0 0 1 512 688)" x="0" y="0" xml:space="preserve" font-family="&apos;-apple-system&apos;, sans-serif" font-size="19" font-weight="500" fill="#c7ccd2" text-anchor="middle"><tspan x="0" y="0">30</tspan></text>
+            <text transform="matrix(1 0 0 1 478 646)" x="0" y="0" xml:space="preserve" font-family="&apos;-apple-system&apos;, sans-serif" font-size="19" font-weight="500" fill="#c7ccd2" text-anchor="middle"><tspan x="0" y="0">45</tspan></text>
+            <line x1="512" y1="658" x2="512" y2="624" fill="#000000" stroke="#c5cbd3" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="512" cy="652" r="4" fill="#c5cbd3"/>
+          </g>
+        </g>
+        <g id="layer-ticks" display="none">
+          <g id="ticks-major">
+            <line x1="512" y1="300" x2="512" y2="316" fill="#000000" stroke="#7c838d" stroke-width="3" stroke-linecap="round"/>
+            <line x1="634" y1="332.69" x2="626" y2="346.546" fill="#000000" stroke="#7c838d" stroke-width="3" stroke-linecap="round"/>
+            <line x1="723.31" y1="422" x2="709.454" y2="430" fill="#000000" stroke="#7c838d" stroke-width="3" stroke-linecap="round"/>
+            <line x1="756" y1="544" x2="740" y2="544" fill="#000000" stroke="#7c838d" stroke-width="3" stroke-linecap="round"/>
+            <line x1="723.31" y1="666" x2="709.454" y2="658" fill="#000000" stroke="#7c838d" stroke-width="3" stroke-linecap="round"/>
+            <line x1="634" y1="755.31" x2="626" y2="741.454" fill="#000000" stroke="#7c838d" stroke-width="3" stroke-linecap="round"/>
+            <line x1="512" y1="788" x2="512" y2="772" fill="#000000" stroke="#7c838d" stroke-width="3" stroke-linecap="round"/>
+            <line x1="390" y1="755.31" x2="398" y2="741.454" fill="#000000" stroke="#7c838d" stroke-width="3" stroke-linecap="round"/>
+            <line x1="300.69" y1="666" x2="314.546" y2="658" fill="#000000" stroke="#7c838d" stroke-width="3" stroke-linecap="round"/>
+            <line x1="268" y1="544" x2="284" y2="544" fill="#000000" stroke="#7c838d" stroke-width="3" stroke-linecap="round"/>
+            <line x1="300.69" y1="422" x2="314.546" y2="430" fill="#000000" stroke="#7c838d" stroke-width="3" stroke-linecap="round"/>
+            <line x1="390" y1="332.69" x2="398" y2="346.546" fill="#000000" stroke="#7c838d" stroke-width="3" stroke-linecap="round"/>
+          </g>
+          <g id="ticks-minor">
+            <line x1="537.505" y1="301.337" x2="536.46" y2="311.282" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="562.73" y1="305.332" x2="560.651" y2="315.113" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="587.4" y1="311.942" x2="584.31" y2="321.453" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="611.244" y1="321.095" x2="607.176" y2="330.23" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="655.42" y1="346.6" x2="649.542" y2="354.69" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="675.268" y1="362.673" x2="668.577" y2="370.104" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="693.327" y1="380.732" x2="685.896" y2="387.423" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="709.4" y1="400.58" x2="701.31" y2="406.458" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="734.905" y1="444.756" x2="725.77" y2="448.824" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="744.058" y1="468.6" x2="734.547" y2="471.69" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="750.668" y1="493.27" x2="740.887" y2="495.349" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="754.663" y1="518.495" x2="744.718" y2="519.54" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="754.663" y1="569.505" x2="744.718" y2="568.46" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="750.668" y1="594.73" x2="740.887" y2="592.651" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="744.058" y1="619.4" x2="734.547" y2="616.31" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="734.905" y1="643.244" x2="725.77" y2="639.176" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="709.4" y1="687.42" x2="701.31" y2="681.542" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="693.327" y1="707.268" x2="685.896" y2="700.577" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="675.268" y1="725.327" x2="668.577" y2="717.896" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="655.42" y1="741.4" x2="649.542" y2="733.31" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="611.244" y1="766.905" x2="607.176" y2="757.77" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="587.4" y1="776.058" x2="584.31" y2="766.547" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="562.73" y1="782.668" x2="560.651" y2="772.887" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="537.505" y1="786.663" x2="536.46" y2="776.718" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="486.495" y1="786.663" x2="487.54" y2="776.718" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="461.27" y1="782.668" x2="463.349" y2="772.887" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="436.6" y1="776.058" x2="439.69" y2="766.547" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="412.756" y1="766.905" x2="416.824" y2="757.77" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="368.58" y1="741.4" x2="374.458" y2="733.31" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="348.732" y1="725.327" x2="355.423" y2="717.896" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="330.673" y1="707.268" x2="338.104" y2="700.577" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="314.6" y1="687.42" x2="322.69" y2="681.542" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="289.095" y1="643.244" x2="298.23" y2="639.176" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="279.942" y1="619.4" x2="289.453" y2="616.31" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="273.332" y1="594.73" x2="283.113" y2="592.651" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="269.337" y1="569.505" x2="279.282" y2="568.46" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="269.337" y1="518.495" x2="279.282" y2="519.54" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="273.332" y1="493.27" x2="283.113" y2="495.349" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="279.942" y1="468.6" x2="289.453" y2="471.69" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="289.095" y1="444.756" x2="298.23" y2="448.824" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="314.6" y1="400.58" x2="322.69" y2="406.458" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="330.673" y1="380.732" x2="338.104" y2="387.423" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="348.732" y1="362.673" x2="355.423" y2="370.104" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="368.58" y1="346.6" x2="374.458" y2="354.69" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="412.756" y1="321.095" x2="416.824" y2="330.23" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="436.6" y1="311.942" x2="439.69" y2="321.453" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="461.27" y1="305.332" x2="463.349" y2="315.113" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="486.495" y1="301.337" x2="487.54" y2="311.282" fill="#000000" stroke="#b6bcc4" stroke-width="1.8" stroke-linecap="round"/>
+          </g>
+          <text transform="matrix(1 0 0 1 512 346)" x="0" y="0" xml:space="preserve" font-family="&apos;-apple-system&apos;, sans-serif" font-size="38" font-weight="600" fill="#676e78" text-anchor="middle"><tspan x="0" y="0">60</tspan></text>
+          <text transform="matrix(1 0 0 1 610 374.3)" x="0" y="0" xml:space="preserve" font-family="&apos;-apple-system&apos;, sans-serif" font-size="38" font-weight="600" fill="#676e78" text-anchor="middle"><tspan x="0" y="0">5</tspan></text>
+          <text transform="matrix(1 0 0 1 680.3 447)" x="0" y="0" xml:space="preserve" font-family="&apos;-apple-system&apos;, sans-serif" font-size="38" font-weight="600" fill="#676e78" text-anchor="middle"><tspan x="0" y="0">10</tspan></text>
+          <text transform="matrix(1 0 0 1 706 544)" x="0" y="0" xml:space="preserve" font-family="&apos;-apple-system&apos;, sans-serif" font-size="38" font-weight="600" fill="#676e78" text-anchor="middle"><tspan x="0" y="0">15</tspan></text>
+          <text transform="matrix(1 0 0 1 680.3 641)" x="0" y="0" xml:space="preserve" font-family="&apos;-apple-system&apos;, sans-serif" font-size="38" font-weight="600" fill="#676e78" text-anchor="middle"><tspan x="0" y="0">20</tspan></text>
+          <text transform="matrix(1 0 0 1 610 713.7)" x="0" y="0" xml:space="preserve" font-family="&apos;-apple-system&apos;, sans-serif" font-size="38" font-weight="600" fill="#676e78" text-anchor="middle"><tspan x="0" y="0">25</tspan></text>
+          <text transform="matrix(1 0 0 1 512 742)" x="0" y="0" xml:space="preserve" font-family="&apos;-apple-system&apos;, sans-serif" font-size="38" font-weight="600" fill="#676e78" text-anchor="middle"><tspan x="0" y="0">30</tspan></text>
+          <text transform="matrix(1 0 0 1 414 713.7)" x="0" y="0" xml:space="preserve" font-family="&apos;-apple-system&apos;, sans-serif" font-size="38" font-weight="600" fill="#676e78" text-anchor="middle"><tspan x="0" y="0">35</tspan></text>
+          <text transform="matrix(1 0 0 1 343.7 641)" x="0" y="0" xml:space="preserve" font-family="&apos;-apple-system&apos;, sans-serif" font-size="38" font-weight="600" fill="#676e78" text-anchor="middle"><tspan x="0" y="0">40</tspan></text>
+          <text transform="matrix(1 0 0 1 318 544)" x="0" y="0" xml:space="preserve" font-family="&apos;-apple-system&apos;, sans-serif" font-size="38" font-weight="600" fill="#676e78" text-anchor="middle"><tspan x="0" y="0">45</tspan></text>
+          <text transform="matrix(1 0 0 1 343.7 447)" x="0" y="0" xml:space="preserve" font-family="&apos;-apple-system&apos;, sans-serif" font-size="38" font-weight="600" fill="#676e78" text-anchor="middle"><tspan x="0" y="0">50</tspan></text>
+          <text transform="matrix(1 0 0 1 414 374.3)" x="0" y="0" xml:space="preserve" font-family="&apos;-apple-system&apos;, sans-serif" font-size="38" font-weight="600" fill="#676e78" text-anchor="middle"><tspan x="0" y="0">55</tspan></text>
+        </g>
+        <g id="layer-hands">
+          <g filter="url(#filter-2)">
+            <g id="hands-primary">
+              <path d="M500.871 552.375 L563.401 452.305 C564.865 449.964 567.949 449.251 570.291 450.715 L570.291 450.715 C572.633 452.178 573.345 455.263 571.882 457.605 L509.351 557.674 C507.888 560.016 504.803 560.728 502.461 559.265 L502.461 559.265 C500.12 557.802 499.407 554.717 500.871 552.375 Z" fill="#3a3f47"/>
+              <path d="M498.326 546.649 L635.71 460.802 C638.051 459.338 641.136 460.051 642.599 462.392 L642.599 462.392 C644.063 464.734 643.351 467.819 641.009 469.282 L503.625 555.129 C501.283 556.593 498.198 555.88 496.735 553.539 L496.735 553.539 C495.272 551.197 495.984 548.112 498.326 546.649 Z" fill="#3a3f47"/>
+              <circle cx="512" cy="544" r="14" fill="#3a3f47"/>
+            </g>
+          </g>
+          <g clip-path="url(#clip-path-1)">
+            <g filter="url(#filter-3)">
+              <g id="hand-second" display="none">
+                <line x1="512" y1="588" x2="512" y2="314" fill="#000000" stroke="#f05a1a" stroke-width="7.5" stroke-linecap="round"/>
+                <circle cx="512" cy="544" r="8" fill="#f05a1a"/>
+                <circle cx="512" cy="544" r="3" fill="#ff9d6e"/>
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

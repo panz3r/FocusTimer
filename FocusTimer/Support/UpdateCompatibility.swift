@@ -1,6 +1,6 @@
 import Foundation
 
-/// Update OS-compatibility (2.2.0): release notes carry a machine-readable
+/// Update OS-compatibility: release notes carry a machine-readable
 /// marker — stamped by the release workflow from the built artifact's
 /// actual LSMinimumSystemVersion — so OLD installed apps can learn a
 /// NEWER release's floor before offering/installing it. Marker format:

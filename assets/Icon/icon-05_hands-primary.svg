@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024">
+  <defs>
+    <style>
+      .cls-1{fill:#3a3f47}
+    </style>
+    <filter id="filter-1" filterUnits="userSpaceOnUse" x="184" y="125.5" width="656" height="746.5" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="14"/><feOffset dx="0" dy="10" result="shadow"/><feFlood flood-color="#000000" flood-opacity="0.55"/><feComposite in2="shadow" operator="in" result="paint"/><feMerge><feMergeNode in="paint"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="filter-2" filterUnits="userSpaceOnUse" x="481.975" y="435.954" width="175.385" height="138.071" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="3"/><feOffset dx="0" dy="3" result="shadow"/><feFlood flood-color="#000000" flood-opacity="0.28"/><feComposite in2="shadow" operator="in" result="paint"/><feMerge><feMergeNode in="paint"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <clipPath id="clip-path-1">
+      <path d="M500.8 259.2 L523.2 259.2 L523.2 642.8 L500.8 642.8 Z"/>
+    </clipPath>
+  </defs>
+  <title>Artboard 1</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <g filter="url(#filter-1)">
+      <g id="layer-stopwatch">
+        <g id="layer-hands">
+          <g filter="url(#filter-2)">
+            <g id="hands-primary">
+              <path d="M500.871 552.375 L563.401 452.305 C564.865 449.964 567.949 449.251 570.291 450.715 L570.291 450.715 C572.633 452.178 573.345 455.263 571.882 457.605 L509.351 557.674 C507.888 560.016 504.803 560.728 502.461 559.265 L502.461 559.265 C500.12 557.802 499.407 554.717 500.871 552.375 Z" class="cls-1"/>
+              <path d="M498.326 546.649 L635.71 460.802 C638.051 459.338 641.136 460.051 642.599 462.392 L642.599 462.392 C644.063 464.734 643.351 467.819 641.009 469.282 L503.625 555.129 C501.283 556.593 498.198 555.88 496.735 553.539 L496.735 553.539 C495.272 551.197 495.984 548.112 498.326 546.649 Z" class="cls-1"/>
+              <circle cx="512" cy="544" r="14" class="cls-1"/>
+            </g>
+          </g>
+          <g clip-path="url(#clip-path-1)">
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

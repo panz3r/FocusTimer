@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024">
+  <defs>
+    <style>
+      .cls-1{fill:#000000;stroke:#f05a1a;stroke-width:7.5;stroke-linecap:round}
+      .cls-2{fill:#f05a1a}
+      .cls-3{fill:#ff9d6e}
+    </style>
+    <filter id="filter-1" filterUnits="userSpaceOnUse" x="184" y="125.5" width="656" height="746.5" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="14"/><feOffset dx="0" dy="10" result="shadow"/><feFlood flood-color="#000000" flood-opacity="0.55"/><feComposite in2="shadow" operator="in" result="paint"/><feMerge><feMergeNode in="paint"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <clipPath id="clip-path-1">
+      <path d="M500.8 259.2 L523.2 259.2 L523.2 642.8 L500.8 642.8 Z"/>
+    </clipPath>
+    <filter id="filter-2" filterUnits="userSpaceOnUse" x="490" y="296.25" width="44" height="309.5" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="3"/><feOffset dx="0" dy="3" result="shadow"/><feFlood flood-color="#000000" flood-opacity="0.28"/><feComposite in2="shadow" operator="in" result="paint"/><feMerge><feMergeNode in="paint"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <title>Artboard 1</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <g filter="url(#filter-1)">
+      <g id="layer-stopwatch">
+        <g id="layer-hands">
+          <g clip-path="url(#clip-path-1)">
+            <g filter="url(#filter-2)">
+              <g id="hand-second">
+                <line x1="512" y1="588" x2="512" y2="314" class="cls-1"/>
+                <circle cx="512" cy="544" r="8" class="cls-2"/>
+                <circle cx="512" cy="544" r="3" class="cls-3"/>
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

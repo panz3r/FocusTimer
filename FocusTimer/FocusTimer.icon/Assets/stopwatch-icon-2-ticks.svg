@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024">
+  <defs>
+    <style>
+      .cls-1{fill:#000000;stroke:#7c838d;stroke-width:3;stroke-linecap:round}
+      .cls-2{fill:#000000;stroke:#b6bcc4;stroke-width:1.8;stroke-linecap:round}
+      .cls-3{font-family:&apos;-apple-system&apos;, sans-serif;font-size:38px;font-weight:600;fill:#676e78;text-anchor:middle}
+    </style>
+    <filter id="filter-1" filterUnits="userSpaceOnUse" x="184" y="125.5" width="656" height="746.5" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="14"/><feOffset dx="0" dy="10" result="shadow"/><feFlood flood-color="#000000" flood-opacity="0.55"/><feComposite in2="shadow" operator="in" result="paint"/><feMerge><feMergeNode in="paint"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <title>Artboard 1</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <g filter="url(#filter-1)">
+      <g id="layer-stopwatch">
+        <g id="layer-ticks">
+          <g id="ticks-major">
+            <line x1="512" y1="300" x2="512" y2="316" class="cls-1"/>
+            <line x1="634" y1="332.69" x2="626" y2="346.546" class="cls-1"/>
+            <line x1="723.31" y1="422" x2="709.454" y2="430" class="cls-1"/>
+            <line x1="756" y1="544" x2="740" y2="544" class="cls-1"/>
+            <line x1="723.31" y1="666" x2="709.454" y2="658" class="cls-1"/>
+            <line x1="634" y1="755.31" x2="626" y2="741.454" class="cls-1"/>
+            <line x1="512" y1="788" x2="512" y2="772" class="cls-1"/>
+            <line x1="390" y1="755.31" x2="398" y2="741.454" class="cls-1"/>
+            <line x1="300.69" y1="666" x2="314.546" y2="658" class="cls-1"/>
+            <line x1="268" y1="544" x2="284" y2="544" class="cls-1"/>
+            <line x1="300.69" y1="422" x2="314.546" y2="430" class="cls-1"/>
+            <line x1="390" y1="332.69" x2="398" y2="346.546" class="cls-1"/>
+          </g>
+          <g id="ticks-minor">
+            <line x1="537.505" y1="301.337" x2="536.46" y2="311.282" class="cls-2"/>
+            <line x1="562.73" y1="305.332" x2="560.651" y2="315.113" class="cls-2"/>
+            <line x1="587.4" y1="311.942" x2="584.31" y2="321.453" class="cls-2"/>
+            <line x1="611.244" y1="321.095" x2="607.176" y2="330.23" class="cls-2"/>
+            <line x1="655.42" y1="346.6" x2="649.542" y2="354.69" class="cls-2"/>
+            <line x1="675.268" y1="362.673" x2="668.577" y2="370.104" class="cls-2"/>
+            <line x1="693.327" y1="380.732" x2="685.896" y2="387.423" class="cls-2"/>
+            <line x1="709.4" y1="400.58" x2="701.31" y2="406.458" class="cls-2"/>
+            <line x1="734.905" y1="444.756" x2="725.77" y2="448.824" class="cls-2"/>
+            <line x1="744.058" y1="468.6" x2="734.547" y2="471.69" class="cls-2"/>
+            <line x1="750.668" y1="493.27" x2="740.887" y2="495.349" class="cls-2"/>
+            <line x1="754.663" y1="518.495" x2="744.718" y2="519.54" class="cls-2"/>
+            <line x1="754.663" y1="569.505" x2="744.718" y2="568.46" class="cls-2"/>
+            <line x1="750.668" y1="594.73" x2="740.887" y2="592.651" class="cls-2"/>
+            <line x1="744.058" y1="619.4" x2="734.547" y2="616.31" class="cls-2"/>
+            <line x1="734.905" y1="643.244" x2="725.77" y2="639.176" class="cls-2"/>
+            <line x1="709.4" y1="687.42" x2="701.31" y2="681.542" class="cls-2"/>
+            <line x1="693.327" y1="707.268" x2="685.896" y2="700.577" class="cls-2"/>
+            <line x1="675.268" y1="725.327" x2="668.577" y2="717.896" class="cls-2"/>
+            <line x1="655.42" y1="741.4" x2="649.542" y2="733.31" class="cls-2"/>
+            <line x1="611.244" y1="766.905" x2="607.176" y2="757.77" class="cls-2"/>
+            <line x1="587.4" y1="776.058" x2="584.31" y2="766.547" class="cls-2"/>
+            <line x1="562.73" y1="782.668" x2="560.651" y2="772.887" class="cls-2"/>
+            <line x1="537.505" y1="786.663" x2="536.46" y2="776.718" class="cls-2"/>
+            <line x1="486.495" y1="786.663" x2="487.54" y2="776.718" class="cls-2"/>
+            <line x1="461.27" y1="782.668" x2="463.349" y2="772.887" class="cls-2"/>
+            <line x1="436.6" y1="776.058" x2="439.69" y2="766.547" class="cls-2"/>
+            <line x1="412.756" y1="766.905" x2="416.824" y2="757.77" class="cls-2"/>
+            <line x1="368.58" y1="741.4" x2="374.458" y2="733.31" class="cls-2"/>
+            <line x1="348.732" y1="725.327" x2="355.423" y2="717.896" class="cls-2"/>
+            <line x1="330.673" y1="707.268" x2="338.104" y2="700.577" class="cls-2"/>
+            <line x1="314.6" y1="687.42" x2="322.69" y2="681.542" class="cls-2"/>
+            <line x1="289.095" y1="643.244" x2="298.23" y2="639.176" class="cls-2"/>
+            <line x1="279.942" y1="619.4" x2="289.453" y2="616.31" class="cls-2"/>
+            <line x1="273.332" y1="594.73" x2="283.113" y2="592.651" class="cls-2"/>
+            <line x1="269.337" y1="569.505" x2="279.282" y2="568.46" class="cls-2"/>
+            <line x1="269.337" y1="518.495" x2="279.282" y2="519.54" class="cls-2"/>
+            <line x1="273.332" y1="493.27" x2="283.113" y2="495.349" class="cls-2"/>
+            <line x1="279.942" y1="468.6" x2="289.453" y2="471.69" class="cls-2"/>
+            <line x1="289.095" y1="444.756" x2="298.23" y2="448.824" class="cls-2"/>
+            <line x1="314.6" y1="400.58" x2="322.69" y2="406.458" class="cls-2"/>
+            <line x1="330.673" y1="380.732" x2="338.104" y2="387.423" class="cls-2"/>
+            <line x1="348.732" y1="362.673" x2="355.423" y2="370.104" class="cls-2"/>
+            <line x1="368.58" y1="346.6" x2="374.458" y2="354.69" class="cls-2"/>
+            <line x1="412.756" y1="321.095" x2="416.824" y2="330.23" class="cls-2"/>
+            <line x1="436.6" y1="311.942" x2="439.69" y2="321.453" class="cls-2"/>
+            <line x1="461.27" y1="305.332" x2="463.349" y2="315.113" class="cls-2"/>
+            <line x1="486.495" y1="301.337" x2="487.54" y2="311.282" class="cls-2"/>
+          </g>
+          <text transform="matrix(1 0 0 1 512 346)" x="0" y="0" xml:space="preserve" class="cls-3"><tspan x="0" y="0">60</tspan></text>
+          <text transform="matrix(1 0 0 1 610 374.3)" x="0" y="0" xml:space="preserve" class="cls-3"><tspan x="0" y="0">5</tspan></text>
+          <text transform="matrix(1 0 0 1 680.3 447)" x="0" y="0" xml:space="preserve" class="cls-3"><tspan x="0" y="0">10</tspan></text>
+          <text transform="matrix(1 0 0 1 706 544)" x="0" y="0" xml:space="preserve" class="cls-3"><tspan x="0" y="0">15</tspan></text>
+          <text transform="matrix(1 0 0 1 680.3 641)" x="0" y="0" xml:space="preserve" class="cls-3"><tspan x="0" y="0">20</tspan></text>
+          <text transform="matrix(1 0 0 1 610 713.7)" x="0" y="0" xml:space="preserve" class="cls-3"><tspan x="0" y="0">25</tspan></text>
+          <text transform="matrix(1 0 0 1 512 742)" x="0" y="0" xml:space="preserve" class="cls-3"><tspan x="0" y="0">30</tspan></text>
+          <text transform="matrix(1 0 0 1 414 713.7)" x="0" y="0" xml:space="preserve" class="cls-3"><tspan x="0" y="0">35</tspan></text>
+          <text transform="matrix(1 0 0 1 343.7 641)" x="0" y="0" xml:space="preserve" class="cls-3"><tspan x="0" y="0">40</tspan></text>
+          <text transform="matrix(1 0 0 1 318 544)" x="0" y="0" xml:space="preserve" class="cls-3"><tspan x="0" y="0">45</tspan></text>
+          <text transform="matrix(1 0 0 1 343.7 447)" x="0" y="0" xml:space="preserve" class="cls-3"><tspan x="0" y="0">50</tspan></text>
+          <text transform="matrix(1 0 0 1 414 374.3)" x="0" y="0" xml:space="preserve" class="cls-3"><tspan x="0" y="0">55</tspan></text>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

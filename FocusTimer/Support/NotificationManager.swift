@@ -154,8 +154,8 @@ final class NotificationManager {
         UNUserNotificationCenter.current().add(request)
     }
 
-    /// Area 4: per-step completion notice. The legacy per-kind copy
-    /// (including the task-label easter eggs) is preserved.
+    /// Per-step completion notice. The per-kind copy (including the
+    /// task-label easter eggs) is kept.
     ///
     /// `offersStartAction`: attach the step-complete category (the Start
     /// next phase button) — the engine passes `!autoAdvance`, so the
@@ -206,7 +206,7 @@ final class NotificationManager {
         UNUserNotificationCenter.current().add(request)
     }
 
-    /// Overtime entry cue (2.1.0): the planned end just fired — tracking
+    /// Overtime entry cue: the planned end just fired — tracking
     /// continues until Done. The session-end sound already played via
     /// NSSound; the notification carries the feed sound (default) only.
     func notifyOvertimeEntered(taskLabel: String, sound: UNNotificationSound?) {
@@ -269,7 +269,7 @@ final class NotificationManager {
         )
     }
 
-    /// Area 4: fired once when a `.count`/`.untilTotalMinutes` schedule
+    /// fired once when a `.count`/`.untilTotalMinutes` schedule
     /// runs to completion.
     func notify(scheduleCompleted name: String) {
         guard notificationsGate() else { return }
@@ -312,7 +312,7 @@ final class NotificationManager {
         UNUserNotificationCenter.current().add(request)
     }
 
-    /// Area 1: the weekly auto-backup failed (usually a vanished folder).
+    /// the weekly auto-backup failed (usually a vanished folder).
     /// Shown once before auto-backup turns itself off.
     func sendBackupFailed(_ message: String) {
         let content = UNMutableNotificationContent()

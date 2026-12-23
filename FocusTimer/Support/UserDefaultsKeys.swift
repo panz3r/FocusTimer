@@ -1,14 +1,14 @@
 import Foundation
 
-/// Area 2 refactor: every UserDefaults key in one place.
+/// refactor: every UserDefaults key in one place.
 ///
 /// Key stability matters: daily stats, the session log, schedules, and the
 /// sync identifiers are read/written across app versions and (for iCloud
 /// sync) across Macs — never rename an existing key's VALUE.
 enum UserDefaultsKeys {
 
-    // MARK: Legacy (pre-Area-4) settings — read by the schedule bootstrap
-    // migration only; no longer written by the app.
+    // MARK: Legacy settings — read by the schedule bootstrap migration
+    // only; no longer written by the app.
     static let workDuration = "workDuration"
     static let shortBreakDuration = "shortBreakDuration"
     static let longBreakDuration = "longBreakDuration"
@@ -47,7 +47,7 @@ enum UserDefaultsKeys {
     static let schedulesActive = "schedules.active"
     static let sessionSnapshot = "session.snapshot_v1"
 
-    // MARK: Sync (Area 3)
+    // MARK: Sync
     static let socialConfig = "social.config"
     static let iCloudLastSyncAt = "icloud.lastSyncAt"
     static let syncDeviceId = "sync.deviceId"

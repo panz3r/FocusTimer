@@ -5,7 +5,7 @@ final class UpdateChecker: ObservableObject {
 
     @Published var availableVersion: String? = nil
     @Published var downloadURL: String? = nil
-    /// A newer release exists that this Mac cannot run (2.2.0): the banner
+    /// A newer release exists that this Mac cannot run: the banner
     /// informs — no install action is ever offered for it.
     @Published var incompatibleUpdate: (version: String, requires: String)? = nil
 
@@ -33,7 +33,7 @@ final class UpdateChecker: ObservableObject {
             let remote = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
             guard isNewer(remote, than: current) else { return }
             await MainActor.run {
-                // OS gate (2.2.0): a newer release may require a newer
+                // OS gate: a newer release may require a newer
                 // macOS than this Mac runs — inform, don't offer (the
                 // installer would otherwise brick the install).
                 if let required = UpdateCompatibility.requiredMacOS(fromBody: body),

@@ -3,7 +3,7 @@
 **A beautiful, minimal Pomodoro timer that lives in your macOS menu bar.**
 
 [![CI](https://github.com/panz3r/FocusTimer/actions/workflows/ci.yml/badge.svg)](https://github.com/panz3r/FocusTimer/actions/workflows/ci.yml)
-[![macOS](https://img.shields.io/badge/macOS-14.0%2B-blue?logo=apple)](https://github.com/panz3r/FocusTimer/releases)
+[![macOS](https://img.shields.io/badge/macOS-26.0%2B-blue?logo=apple)](https://github.com/panz3r/FocusTimer/releases)
 [![Swift](https://img.shields.io/badge/Swift-5.9-orange?logo=swift)](https://swift.org)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/panz3r/FocusTimer?color=red)](https://github.com/panz3r/FocusTimer/releases/latest)
@@ -11,6 +11,11 @@
 > **Personal fork** — adds custom schedules (beyond Pomodoro), session
 > export/backup, iCloud Drive sync, and a pluggable social backend
 > (Supabase or any webhook). Based on [iPwnds/FocusTimer](https://github.com/iPwnds/FocusTimer).
+
+> **v3.0.0 — Liquid Glass:** the app adopts the macOS 26 Liquid Glass
+> design (glass controls, system-style windows, a Weather-style Stats
+> dashboard) and now **requires macOS 26 or later**. On older macOS,
+> stay on the [2.3.0 release](https://github.com/panz3r/FocusTimer/releases/tag/v2.3.0).
 
 ---
 
@@ -23,7 +28,7 @@
 </a>
 
 <br/>
-<sub>macOS 14.0 Sonoma or later &nbsp;·&nbsp; Apple Silicon &amp; Intel &nbsp;·&nbsp; Free &amp; open source</sub>
+<sub>macOS 26.0 or later &nbsp;·&nbsp; Apple Silicon &amp; Intel &nbsp;·&nbsp; Free &amp; open source</sub>
 
 </div>
 
@@ -64,10 +69,11 @@
 - **Schedule editor** — name, ordered steps (label, minutes, kind), long-break cadence, repeat mode
 
 ### Stats & insights
-- **Activity heatmap** — 16-week GitHub-style day grid showing your focus history
-- **Daily bar chart** — sessions or focus time over 1, 2, or 4 weeks
+- **Stats dashboard** — a Weather-style window: period sidebar (1–4 weeks) + glass cards
+- **Activity & focus heatmaps** — GitHub-style weekly grids (sessions and focus minutes) for the selected period
 - **Time-of-day patterns** — hourly distribution chart revealing your peak focus hours
-- **Streak tracking** — current focus streak shown in the main window and Stats
+- **Overtime breakdown** — daily overtime chart per period
+- **Streak tracking** — current focus streak shown in the popover and Stats
 - **Unbounded session log** — full history is kept (no entry cap)
 
 ### Export & backup
@@ -103,7 +109,7 @@
 - **Session restore** — quitting or crashing mid-step no longer loses the session: a relaunch restores it (paused, or running with the auto-resume toggle); other Macs stop counting down for a quit app
 - **Global hotkeys** — customizable keyboard shortcuts to start/pause and skip from anywhere
 - **Launch at login** — start automatically with macOS
-- **Two-pane settings** — sidebar sections (Schedules, Behavior, Notifications, Shortcuts, Social, Sync, Data)
+- **System-style settings** — sidebar tabs (General, Schedules, Notifications, Shortcuts, Social, Sync, Data) with a per-tab window title
 
 ---
 
@@ -116,7 +122,6 @@
 | Skip session | Click **Skip** or press `⌃⌥S` |
 | Reset session | Click **Reset** (also re-arms a finished schedule) |
 | Switch schedule | Settings → Schedules (locked while a session runs) |
-| Open full window | Click the app icon in the Dock |
 | Export / import | Settings → Data, or the export menu in the Stats window |
 | View stats | Click the chart icon `⊞` in the popover header |
 | Settings | Click the gear icon `⚙` or right-click the menu bar icon |
@@ -148,7 +153,7 @@ The classic Pomodoro cycle:
 
 ## Building from Source
 
-**Requirements:** Xcode 15+, macOS 14.0+
+**Requirements:** Xcode 26+, macOS 26.0+
 
 ```bash
 git clone https://github.com/panz3r/FocusTimer.git

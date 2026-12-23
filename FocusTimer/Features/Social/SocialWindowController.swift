@@ -21,6 +21,7 @@ final class SocialWindowController: NSObject, NSWindowDelegate {
         win.title = "FocusTimer Social"
         win.isReleasedWhenClosed = false
         win.delegate = self
+        win.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         win.center()
         win.contentView = NSHostingView(rootView: SocialView())
         window = win

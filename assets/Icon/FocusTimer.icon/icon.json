@@ -1,0 +1,147 @@
+{
+  "fill" : "automatic",
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "glass" : true,
+          "image-name" : "stopwatch-icon-2-hands-second.svg",
+          "name" : "Seconds",
+          "position" : {
+            "scale" : 1.4,
+            "translation-in-points" : [
+              2.2737367544323206e-13,
+              -44
+            ]
+          }
+        },
+        {
+          "image-name" : "stopwatch-icon-2-hands-prime.svg",
+          "name" : "Primary",
+          "position" : {
+            "scale" : 1.7,
+            "translation-in-points" : [
+              1,
+              -55
+            ]
+          }
+        }
+      ],
+      "name" : "Hands",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.3
+      }
+    },
+    {
+      "layers" : [
+        {
+          "glass" : true,
+          "image-name" : "icon-03_ticks.png",
+          "name" : "Ticks (PNG)",
+          "position" : {
+            "scale" : 1.4,
+            "translation-in-points" : [
+              2.2737367544323206e-13,
+              -45
+            ]
+          }
+        },
+        {
+          "glass" : false,
+          "hidden" : true,
+          "image-name" : "stopwatch-icon-2-ticks.svg",
+          "name" : "Ticks",
+          "position" : {
+            "scale" : 1.4,
+            "translation-in-points" : [
+              2.2737367544323206e-13,
+              -44.80000000000007
+            ]
+          }
+        },
+        {
+          "glass" : false,
+          "hidden" : true,
+          "image-name" : "stopwatch-icon-2-subscreens.svg",
+          "name" : "SubScreens",
+          "position" : {
+            "scale" : 1.35,
+            "translation-in-points" : [
+              0,
+              -44.200000000000045
+            ]
+          }
+        }
+      ],
+      "name" : "Ticks",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.3
+      }
+    },
+    {
+      "layers" : [
+        {
+          "blend-mode" : "normal",
+          "fill-specializations" : [
+            {
+              "value" : "system-light"
+            },
+            {
+              "appearance" : "dark",
+              "value" : "system-dark"
+            }
+          ],
+          "glass" : true,
+          "hidden" : false,
+          "image-name" : "stopwatch-icon-2-screen.svg",
+          "name" : "Screen",
+          "opacity" : 1,
+          "position" : {
+            "scale" : 1.4000000000000004,
+            "translation-in-points" : [
+              0,
+              -44.799999999999955
+            ]
+          }
+        },
+        {
+          "hidden" : false,
+          "image-name" : "stopwatch-icon-2-body.svg",
+          "name" : "Body",
+          "position" : {
+            "scale" : 1.4000000000000004,
+            "translation-in-points" : [
+              0,
+              -46
+            ]
+          }
+        }
+      ],
+      "name" : "Body & Screen",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.3
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "circles" : [
+      "watchOS"
+    ],
+    "squares" : "shared"
+  }
+}

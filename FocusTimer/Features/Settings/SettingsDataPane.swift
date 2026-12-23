@@ -7,35 +7,45 @@ struct DataPane: View {
     @ObservedObject var settings: AppSettings
 
     var body: some View {
-        VStack(spacing: 0) {
-            SettingsRow("Export backup…") {
-                Button("Export…") { SessionExport.runExportDialog(.jsonBackup) }
-            }
-            Divider()
-            SettingsRow("Import backup…") {
-                Button("Import…") {
-                    SessionExport.runImportDialog {
-                        engine.refreshFromStore()
-                        SyncCoordinator.shared.queueWrite()
+        VStack(alignment: .leading, spacing: 20) {
+            SettingsCard(title: "Backup & restore") {
+                SettingsRow(symbol: "square.and.arrow.up",
+                            title: "Export backup…",
+                            caption: "Everything: daily stats, the session log, milestones") {
+                    Button("Export…") { SessionExport.runExportDialog(.jsonBackup) }
+                }
+                SettingsRow(symbol: "square.and.arrow.down",
+                            title: "Import backup…",
+                            caption: "Merges a backup into your data — idempotent") {
+                    Button("Import…") {
+                        SessionExport.runImportDialog {
+                            engine.refreshFromStore()
+                            SyncCoordinator.shared.queueWrite()
+                        }
                     }
                 }
             }
-            Divider()
-            SettingsRow("Weekly auto-backup") {
-                Toggle("", isOn: $settings.weeklyBackupEnabled).labelsHidden()
-            }
-            if settings.weeklyBackupEnabled {
-                Divider()
-                SettingsRow("Include Markdown summary") {
-                    Toggle("", isOn: $settings.weeklyBackupMarkdownEnabled).labelsHidden()
-                }
-                Divider()
-                SettingsRow("Backup folder") {
-                    Button("Choose…") { chooseBackupFolder() }
+
+            SettingsCard(title: "Weekly auto-backup") {
+                SettingsSwitchRow(symbol: "calendar",
+                                  title: "Weekly auto-backup",
+                                  caption: "A Sunday-evening snapshot to a folder of your choice",
+                                  isOn: $settings.weeklyBackupEnabled)
+                if settings.weeklyBackupEnabled {
+                    SettingsSwitchRow(symbol: "doc.text",
+                                      title: "Include Markdown summary",
+                                      caption: "Adds a human-readable summary next to the JSON",
+                                      isOn: $settings.weeklyBackupMarkdownEnabled)
+                    SettingsRow(symbol: "folder",
+                                title: "Backup folder",
+                                caption: "Where the snapshots land") {
+                        Button("Choose…") { chooseBackupFolder() }
+                    }
                 }
             }
         }
-        .settingsCard()
+        .frame(maxWidth: 760)
+        .frame(maxWidth: .infinity)
     }
 
     private func chooseBackupFolder() {

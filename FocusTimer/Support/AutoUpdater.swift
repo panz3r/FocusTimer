@@ -111,7 +111,7 @@ final class AutoUpdater: ObservableObject {
         let dst = installDir.appendingPathComponent("FocusTimer.app")
         let fm  = FileManager.default
 
-        // Last line of defense (2.2.0): verify the incoming bundle runs on
+        // Last line of defense: verify the incoming bundle runs on
         // THIS macOS before removing the running app — the feed gate can
         // miss (no marker, hand-edited notes); the artifact's own plist
         // cannot lie.
