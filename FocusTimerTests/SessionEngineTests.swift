@@ -1,0 +1,76 @@
+import Testing
+import Foundation
+import UserNotifications
+@testable import FocusTimer
+
+/// SessionEngine behavior over isolated stores. Time is stepped with
+/// `tick()`, so no test waits on the real run timer.
+@Suite("Session Engine")
+@MainActor
+struct SessionEngineTests {
+
+    private final class SilentNotifications: SessionNotifying {
+        func notify(stepCompleted kind: Step.Kind, stepLabel: String, taskLabel: String,
+                    sound: UNNotificationSound?, offersStartAction: Bool) {}
+        func notifyOvertimeEntered(taskLabel: String, sound: UNNotificationSound?) {}
+        func notify(scheduleCompleted name: String) {}
+        func cancelOvertimeReminder() {}
+    }
+
+    private let sandbox: TestSandbox
+    private let defaults: UserDefaults
+    private let scheduleStore: ScheduleStore
+    private let statsStore: StatsStore
+
+    private let focus = Step(label: "Focus", minutes: 25, kind: .work)
+    private let shortBreak = Step(label: "Break", minutes: 5, kind: .break)
+
+    init() {
+        sandbox = TestSandbox()
+        defaults = sandbox.makeDefaults()
+        scheduleStore = ScheduleStore(defaults: defaults)
+        statsStore = StatsStore(defaults: defaults)
+    }
+
+    /// A second call over the same stores behaves like an app relaunch.
+    private func makeEngine() -> SessionEngine {
+        SessionEngine(defaults: defaults, scheduleStore: scheduleStore, statsStore: statsStore,
+                      settings: AppSettings(defaults: defaults), notifications: SilentNotifications())
+    }
+
+    private func makeEngine(running schedule: Schedule, autoAdvance: Bool = false) -> SessionEngine {
+        scheduleStore.save(schedule)
+        let engine = makeEngine()
+        engine.autoAdvance = autoAdvance
+        engine.idleDetectionEnabled = false
+        engine.switchSchedule(to: schedule.id)
+        engine.start()
+        return engine
+    }
+
+    /// Runs the current step to its planned end.
+    private func playStep(_ engine: SessionEngine) {
+        engine.timeRemaining = 0
+        engine.tick()
+    }
+
+    @Test func completedFocusIsRecordedAndAdvancesToTheBreak() {
+        let engine = makeEngine(running: Schedule(name: "S", steps: [focus, shortBreak]))
+        playStep(engine)
+
+        #expect(statsStore.todaySessions == 1)
+        #expect(statsStore.todayFocusMinutes == 25)
+        #expect(engine.currentStep.kind == .break)
+        #expect(!engine.isRunning)
+    }
+
+    @Test func pausedSessionSurvivesRelaunch() {
+        let engine = makeEngine(running: Schedule(name: "S", steps: [focus, shortBreak]))
+        engine.timeRemaining = 600
+        engine.prepareForTermination()
+
+        let relaunched = makeEngine()
+        #expect(relaunched.timeRemaining == 600)
+        #expect(!relaunched.isRunning)
+    }
+}
