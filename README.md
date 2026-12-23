@@ -56,6 +56,7 @@
 - **Repeat modes** — run always, a fixed number of cycles, or against a total-minutes budget (the final step is trimmed to fit)
 - **Auto-advance** — transitions automatically between steps
 - **Idle detection** — auto-pauses focus when you step away, auto-resumes when you return; breaks keep running
+- **Sleep aware** — focus pauses when the Mac sleeps (and resumes on return when idle detection is on); breaks keep counting
 
 ### Task management
 - **Task label** — name what you're working on; shows next to the timer in the menu bar
