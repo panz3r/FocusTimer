@@ -21,46 +21,36 @@ final class UpdateChecker: ObservableObject {
         // endpoint (e.g. your own repo) to enable:
         //   defaults write com.focustimer.app update.apiURL \
         //     "https://api.github.com/repos/YOUR/FocusTimer/releases/latest"
-        guard let apiString = UserDefaults.standard.string(forKey: UserDefaultsKeys.updateApiURL),
-              let apiURL = URL(string: apiString) else { return }
+        // The releases LIST is fetched (normalized from a /releases/latest
+        // config) so both release lines — v2.x and v3.x — are considered
+        // for this Mac's OS.
+        guard let apiString = UserDefaults.standard.string(forKey: UserDefaultsKeys.updateApiURL) else { return }
+        let fetchString = UpdateCompatibility.releasesListURL(fromAPIURL: apiString)?.absoluteString ?? apiString
+        guard let apiURL = URL(string: fetchString) else { return }
         Task {
             var req = URLRequest(url: apiURL)
             req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
             guard let (data, _) = try? await URLSession.shared.data(for: req),
-                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let tag  = json["tag_name"] as? String,
-                  let body = json["body"] as? String else { return }
-            let remote = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
-            guard isNewer(remote, than: current) else { return }
+                  let json = try? JSONSerialization.jsonObject(with: data) else { return }
+            let releases = UpdateCompatibility.releases(fromJSON: json)
+            let os = ProcessInfo.processInfo.operatingSystemVersion
+            let selection = UpdateCompatibility.select(
+                from: releases,
+                current: current,
+                runningOS: (os.majorVersion, os.minorVersion)
+            )
             await MainActor.run {
-                // OS gate: a newer release may require a newer
-                // macOS than this Mac runs — inform, don't offer (the
-                // installer would otherwise brick the install).
-                if let required = UpdateCompatibility.requiredMacOS(fromBody: body),
-                   !UpdateCompatibility.runningOSMeets(major: required.major, minor: required.minor) {
-                    incompatibleUpdate = (remote, "\(required.major).\(required.minor)")
-                    availableVersion = nil
-                    downloadURL = nil
-                    return
+                // OS gate: a newer release this Mac can't run only
+                // informs — no install action is ever offered for it.
+                availableVersion = selection.offer?.version
+                downloadURL = selection.offer?.assetURL
+                if let incompatible = selection.incompatible, let required = incompatible.requiredMacOS {
+                    incompatibleUpdate = (incompatible.version, "\(required.major).\(required.minor)")
+                } else {
+                    incompatibleUpdate = nil
                 }
-                incompatibleUpdate = nil
-                availableVersion = remote
-                downloadURL = UpdateCompatibility.preferredAssetURL(
-                    fromAssets: (json["assets"] as? [[String: Any]]) ?? []
-                )
             }
         }
-    }
-
-    private func isNewer(_ remote: String, than local: String) -> Bool {
-        let r = remote.split(separator: ".").compactMap { Int($0) }
-        let l = local.split(separator:  ".").compactMap { Int($0) }
-        for i in 0..<max(r.count, l.count) {
-            let rv = i < r.count ? r[i] : 0
-            let lv = i < l.count ? l[i] : 0
-            if rv != lv { return rv > lv }
-        }
-        return false
     }
 
     /// The human-facing releases page, derived from the configured API
