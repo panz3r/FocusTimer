@@ -266,7 +266,7 @@ final class SessionEngine: ObservableObject {
         pause()
         clearMirror()
         advance()
-        if autoAdvance { start() }
+        if autoAdvance, !isScheduleFinished { start() }
     }
 
     /// Restarts the schedule from its first step (hold state after a

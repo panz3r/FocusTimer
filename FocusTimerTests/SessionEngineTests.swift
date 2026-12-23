@@ -98,4 +98,15 @@ struct SessionEngineTests {
         #expect(statsStore.todaySessions == 0)
         #expect(engine.currentStep.kind == .break)
     }
+
+    @Test func skippingTheLastStepLeavesTheScheduleFinished() {
+        let schedule = Schedule(name: "S", steps: [focus, shortBreak], repeatMode: .count(1))
+        let engine = makeEngine(running: schedule, autoAdvance: true)
+        playStep(engine)
+        #expect(engine.currentStep.kind == .break)
+
+        engine.skip()
+        #expect(engine.isScheduleFinished)
+        #expect(!engine.isRunning)
+    }
 }
