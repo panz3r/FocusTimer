@@ -15,7 +15,7 @@
 > **v3.0.0 — Liquid Glass:** the app adopts the macOS 26 Liquid Glass
 > design (glass controls, system-style windows, a Weather-style Stats
 > dashboard) and now **requires macOS 26 or later**. On older macOS,
-> stay on the [2.3.0 release](https://github.com/panz3r/FocusTimer/releases/tag/v2.3.0).
+> stay on the 2.x line — the [`v2` branch](https://github.com/panz3r/FocusTimer/tree/v2).
 
 ---
 
