@@ -319,16 +319,38 @@ struct SessionEngineTests {
 
     @Test func resettingAnIdleTimerPublishesNoSession() {
         let engine = makeEngine()
-        var published: [SessionMirror] = []
-        let subscription = engine.events.sink { event in
-            if case .mirrorChanged(let mirror?) = event { published.append(mirror) }
-        }
-        defer { subscription.cancel() }
-
-        engine.reset()
         engine.autoAdvance = false
-        engine.skip()
-        #expect(published.isEmpty)   // it would replace another Mac's session
+        let published = mirrors(from: engine) {
+            engine.reset()
+            engine.skip()
+        }
+        #expect(published.allSatisfy { $0 == nil })   // a session here would replace another Mac's
+    }
+
+    @Test func relaunchAnnouncesOnlyWhatOtherMacsDoNotKnow() throws {
+        let fresh = makeEngine()
+        let cleared = mirrors(from: fresh) { fresh.announceRestoredSession() }
+        #expect(cleared.count == 1 && cleared[0] == nil)
+
+        let engine = makeEngine(running: Schedule(name: "S", steps: [focus, shortBreak]))
+        engine.prepareForTermination()
+        let parked = makeEngine()
+        #expect(mirrors(from: parked) { parked.announceRestoredSession() }.isEmpty)
+
+        defaults.set(true, forKey: "resumeOnRelaunch")
+        let resumed = makeEngine()
+        let mirror = try #require(mirrors(from: resumed) { resumed.announceRestoredSession() }.first ?? nil)
+        #expect(!mirror.paused)
+    }
+
+    private func mirrors(from engine: SessionEngine, during action: () -> Void) -> [SessionMirror?] {
+        var published: [SessionMirror?] = []
+        let subscription = engine.events.sink { event in
+            if case .mirrorChanged(let mirror) = event { published.append(mirror) }
+        }
+        action()
+        subscription.cancel()
+        return published
     }
 
     // MARK: - Relaunch

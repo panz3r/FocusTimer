@@ -188,6 +188,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         if settings.weeklyBackupEnabled { BackupScheduler.shared.start() }
         SyncCoordinator.shared.restartIfNeeded()
         wireEngineEvents()
+        engine.announceRestoredSession()
         observeSleep()
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)

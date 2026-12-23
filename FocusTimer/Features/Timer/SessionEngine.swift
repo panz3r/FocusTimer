@@ -650,6 +650,17 @@ final class SessionEngine: ObservableObject {
 
     // MARK: - Live-session mirror (Area 3, via events)
 
+    /// Repeats the current state for listeners that subscribed after init
+    /// had already restored a session. A session restored paused needs
+    /// nothing: its mirror was written when it paused.
+    func announceRestoredSession() {
+        if isRunning {
+            pushMirror(paused: false)
+        } else if pausedAtLocally == nil {
+            events.send(.mirrorChanged(nil))   // clears what a crash left behind
+        }
+    }
+
     private func pushMirror(paused: Bool) {
         persistSnapshot()
         events.send(.mirrorChanged(SessionMirror(
