@@ -1449,12 +1449,12 @@
         }
       }
     },
-    "Everything: daily stats, the session log, milestones" : {
+    "Daily stats, the session log, schedules and milestones" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Tutto: statistiche giornaliere, cronologia delle sessioni, traguardi"
+            "value" : "Statistiche giornaliere, cronologia delle sessioni, programmi e traguardi"
           }
         }
       }
@@ -3310,13 +3310,13 @@
         }
       }
     },
-    "This will merge %lld new session(s) and update %lld day(s) of stats. Your current data is kept." : {
+    "This will merge %lld new session(s), update %lld day(s) of stats and add %lld schedule(s). Your current data is kept." : {
       "extractionState" : "manual",
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Nuove sessioni da unire: %lld. Giorni di statistiche da aggiornare: %lld. I dati attuali vengono mantenuti."
+            "value" : "Nuove sessioni da unire: %lld. Giorni di statistiche da aggiornare: %lld. Programmi da aggiungere: %lld. I dati attuali vengono mantenuti."
           }
         }
       }

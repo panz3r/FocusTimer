@@ -38,6 +38,18 @@ struct BackupPayload: Codable {
     let appVersion: String
     let dailyStats: [String: StatsStore.DaySnapshot]
     let sessionLog: [StatsStore.SessionEntry]
+    // Added after 3.0.1; nil in older backups, ignored by older versions.
+    var schedules: [Schedule]?
+    var milestones: [Int]?
+}
+
+/// What importing a backup would add.
+struct ImportChanges: Equatable {
+    var newSessions = 0
+    var changedDays = 0
+    var newSchedules = 0
+
+    var isEmpty: Bool { self == ImportChanges() }
 }
 
 // MARK: - Errors
@@ -72,22 +84,24 @@ enum SessionExport {
 
     // MARK: Payload builders
 
-    static func makeBackupPayload(store: StatsStore = .shared) -> BackupPayload {
+    static func makeBackupPayload(store: StatsStore = .shared, schedules: ScheduleStore = .shared) -> BackupPayload {
         BackupPayload(
             schemaVersion: BackupPayload.currentSchemaVersion,
             kind: BackupPayload.kindIdentifier,
             exportedAt: Date(),
             appVersion: appVersion,
             dailyStats: store.dailyStatsSnapshot,
-            sessionLog: store.sessionLog
+            sessionLog: store.sessionLog,
+            schedules: schedules.schedules,
+            milestones: store.reachedMilestones
         )
     }
 
-    static func makeJSONData(store: StatsStore = .shared) throws -> Data {
+    static func makeJSONData(store: StatsStore = .shared, schedules: ScheduleStore = .shared) throws -> Data {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return try encoder.encode(makeBackupPayload(store: store))
+        return try encoder.encode(makeBackupPayload(store: store, schedules: schedules))
     }
 
     static func makeCSVData(store: StatsStore = .shared) -> Data {
@@ -212,25 +226,30 @@ enum SessionExport {
     }
 
     /// Counts what an import would change, without applying it. Used for the
-    /// confirmation dialog ("merge N new sessions, update M days").
-    static func diff(for payload: BackupPayload, store: StatsStore = .shared) -> (newSessions: Int, changedDays: Int) {
-        var changedDays = 0
+    /// confirmation dialog.
+    static func diff(for payload: BackupPayload, store: StatsStore = .shared,
+                     schedules: ScheduleStore = .shared) -> ImportChanges {
+        var changes = ImportChanges()
         for (day, inc) in payload.dailyStats {
             let cur = store.dayStats(for: day)
-            if max(cur.sessions, inc.sessions) != cur.sessions
-                || max(cur.focusMinutes, inc.focusMinutes) != cur.focusMinutes {
-                changedDays += 1
+            if inc.sessions > cur.sessions
+                || inc.focusMinutes > cur.focusMinutes
+                || inc.overtimeMinutes > cur.overtimeMinutes {
+                changes.changedDays += 1
             }
         }
         let known = Set(store.sessionLog.map(\.id))
-        let newSessions = payload.sessionLog.filter { !known.contains($0.id) }.count
-        return (newSessions, changedDays)
+        changes.newSessions = payload.sessionLog.filter { !known.contains($0.id) }.count
+        changes.newSchedules = schedules.newSchedules(in: payload.schedules ?? []).count
+        return changes
     }
 
-    /// Applies the merge (max-of per day, log union by id) through StatsStore.
-    @discardableResult
-    static func apply(_ payload: BackupPayload, store: StatsStore = .shared) -> (newSessions: Int, changedDays: Int) {
+    /// Applies the merge: max-of per day, log union by id, missing schedules
+    /// added. Nothing already here is changed or removed.
+    static func apply(_ payload: BackupPayload, store: StatsStore = .shared, schedules: ScheduleStore = .shared) {
         store.mergeImport(dailyStats: payload.dailyStats, sessionLog: payload.sessionLog)
+        store.mergeMilestones(payload.milestones ?? [])
+        schedules.mergeImport(payload.schedules ?? [])
     }
 
     // MARK: Panels (shared by Settings and Stats)
@@ -273,7 +292,7 @@ enum SessionExport {
         do {
             let payload = try loadPayload(from: url)
             let diff = diff(for: payload)
-            if diff.newSessions == 0 && diff.changedDays == 0 {
+            if diff.isEmpty {
                 let alert = NSAlert()
                 alert.messageText = String(localized: "Nothing to import")
                 alert.informativeText = String(localized: "This backup doesn't contain any data that isn't already in your history.")
@@ -282,7 +301,7 @@ enum SessionExport {
             }
             let alert = NSAlert()
             alert.messageText = String(localized: "Import backup?")
-            alert.informativeText = String(localized: "This will merge \(diff.newSessions) new session(s) and update \(diff.changedDays) day(s) of stats. Your current data is kept.")
+            alert.informativeText = String(localized: "This will merge \(diff.newSessions) new session(s), update \(diff.changedDays) day(s) of stats and add \(diff.newSchedules) schedule(s). Your current data is kept.")
             alert.addButton(withTitle: String(localized: "Import"))
             alert.addButton(withTitle: String(localized: "Cancel"))
             guard alert.runModal() == .alertFirstButtonReturn else { return false }

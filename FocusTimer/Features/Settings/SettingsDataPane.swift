@@ -11,7 +11,7 @@ struct DataPane: View {
             SettingsCard(title: "Backup & restore") {
                 SettingsRow(symbol: "square.and.arrow.up",
                             title: "Export backup…",
-                            caption: "Everything: daily stats, the session log, milestones") {
+                            caption: "Daily stats, the session log, schedules and milestones") {
                     Button("Export…") { SessionExport.runExportDialog(.jsonBackup) }
                 }
                 SettingsRow(symbol: "square.and.arrow.down",
