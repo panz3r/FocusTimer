@@ -105,6 +105,19 @@ struct Schedule: Codable, Identifiable, Equatable {
         return text
     }
 
+    /// Equal in everything the user can set, whatever the ids.
+    func hasSameContent(as other: Schedule) -> Bool {
+        func normalized(_ schedule: Schedule) -> Schedule {
+            var copy = schedule
+            copy.id = id
+            copy.lastUsedLabel = nil
+            for index in copy.steps.indices { copy.steps[index].id = id }
+            copy.longBreak?.id = id
+            return copy
+        }
+        return normalized(self) == normalized(other)
+    }
+
     // MARK: - Built-in presets (seeded once; editable afterwards)
 
     static func legacyPomodoro(work: Int, shortBreak: Int,
