@@ -4,7 +4,10 @@ import Foundation
 
 /// The updater's safety net: what counts as an installable download, and
 /// that a failed replace never costs the user their app.
-@Suite("App Bundle Replacement")
+/// Serialized: the signature check blocks its thread until another one does
+/// the work. Run in parallel on a CI machine with few cores, these tests took
+/// every thread and hung the whole run.
+@Suite("App Bundle Replacement", .serialized)
 struct AppBundleTests {
     private let sandbox = TestSandbox()
 
