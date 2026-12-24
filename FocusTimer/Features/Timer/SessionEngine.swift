@@ -1,7 +1,7 @@
 import Foundation
 import Combine
-import CoreGraphics
 import SwiftUI
+import UserNotifications
 
 /// The live state a session mirrors to other Macs. Built by the
 /// engine on session events; SyncCoordinator attaches its own identity.
@@ -24,6 +24,17 @@ enum SessionEngineEvent {
     case workSessionRecorded
 }
 
+/// The notifications a session posts. NotificationManager in the app.
+protocol SessionNotifying {
+    func notify(stepCompleted kind: Step.Kind, stepLabel: String, taskLabel: String,
+                sound: UNNotificationSound?, offersStartAction: Bool)
+    func notifyOvertimeEntered(taskLabel: String, sound: UNNotificationSound?)
+    func notify(scheduleCompleted name: String)
+    func cancelOvertimeReminder()
+}
+
+extension NotificationManager: SessionNotifying {}
+
 /// The session machinery. Owns the schedule progression, pause/resume
 /// math (including idle pausing), the day-rollover poll, the task label
 /// rule, and the live-session mirror publication via `events`.
@@ -33,25 +44,36 @@ enum SessionEngineEvent {
 /// live in AppSettings.
 @MainActor
 final class SessionEngine: ObservableObject {
-    static let shared = SessionEngine()
+    static let shared = SessionEngine(
+        defaults: .standard, scheduleStore: .shared, statsStore: .shared,
+        settings: .shared, notifications: NotificationManager.shared
+    )
+
+    private let defaults: UserDefaults
+    private let scheduleStore: ScheduleStore
+    private let statsStore: StatsStore
+    private let settings: AppSettings
+    private let notifications: SessionNotifying
+    /// Seconds since the user last touched the Mac.
+    private let idleSeconds: () -> TimeInterval
+    private let now: () -> Date
 
     /// Session lifecycle + mirror + stats events.
     let events = PassthroughSubject<SessionEngineEvent, Never>()
 
-    @Published var timeRemaining: Int
-    @Published var sessionStartDuration: Int
-    @Published var isRunning = false
+    /// Whole seconds left, derived from the clock on every tick.
+    @Published private(set) var timeRemaining: Int
+    @Published private(set) var sessionStartDuration: Int
+    @Published private(set) var isRunning = false
     @Published var currentSchedule: Schedule {
         didSet {
-            ScheduleStore.shared.save(currentSchedule)
+            scheduleStore.save(currentSchedule)
             // The settings pane edits the schedule's steps (labels,
             // durations, the break's existence) — the live step display
             // must follow. The editor is locked while running, so this
-            // is always the idle path; the index clamps for shape
-            // changes (e.g. the break's removal with the index at 1).
+            // is always the idle or paused path.
             guard !isRunning else { return }
-            let index = min(currentStepIndex, max(currentSchedule.steps.count - 1, 0))
-            applyStep(currentSchedule.steps[index], at: index)
+            followScheduleEdit(from: oldValue)
         }
     }
     @Published var currentStep: Step
@@ -74,31 +96,34 @@ final class SessionEngine: ObservableObject {
 
     // Session-behavior knobs (persisted; consumed by the machinery below).
     @Published var autoAdvance: Bool {
-        didSet { UserDefaults.standard.set(autoAdvance, forKey: UserDefaultsKeys.autoAdvance) }
+        didSet { defaults.set(autoAdvance, forKey: UserDefaultsKeys.autoAdvance) }
     }
     @Published var idleDetectionEnabled: Bool {
         didSet {
-            UserDefaults.standard.set(idleDetectionEnabled, forKey: UserDefaultsKeys.idleDetectionEnabled)
+            defaults.set(idleDetectionEnabled, forKey: UserDefaultsKeys.idleDetectionEnabled)
             if idleDetectionEnabled { if isRunning { startIdleMonitor() } }
             else { stopIdleMonitor() }
         }
     }
     @Published var idlePauseThreshold: Int {
-        didSet { UserDefaults.standard.set(idlePauseThreshold, forKey: UserDefaultsKeys.idlePauseThreshold) }
+        didSet { defaults.set(idlePauseThreshold, forKey: UserDefaultsKeys.idlePauseThreshold) }
     }
     @Published var taskLabel: String {
-        didSet { UserDefaults.standard.set(taskLabel, forKey: UserDefaultsKeys.taskLabel) }
+        didSet { defaults.set(taskLabel, forKey: UserDefaultsKeys.taskLabel) }
     }
     /// Restores a session parked by a clean quit as RUNNING at relaunch
     /// (instead of paused). Crash-restored sessions always resume — this
     /// knob only governs the quit-as-pause path.
     @Published var resumeOnRelaunch: Bool {
-        didSet { UserDefaults.standard.set(resumeOnRelaunch, forKey: UserDefaultsKeys.resumeOnRelaunch) }
+        didSet { defaults.set(resumeOnRelaunch, forKey: UserDefaultsKeys.resumeOnRelaunch) }
     }
 
     private var timerCancellable: AnyCancellable?
     private var idleMonitorCancellable: AnyCancellable?
     private var pausedDueToIdle = false
+    /// Between the sleep and wake notifications. macOS briefly runs apps
+    /// during that time, and nothing should start or finish then.
+    private var isAsleep = false
     /// Set when the day rolled over mid-run; consumed at the next step
     /// boundary (advance()) — the schedule restarts at its first step.
     private var pendingDayReset = false
@@ -106,18 +131,32 @@ final class SessionEngine: ObservableObject {
     // Day-rollover tracking. Seeded at init; compared against
     // StatsStore.todayKey on a 60-second poll so "today" counters re-sync
     // when the calendar date changes while the app is open.
-    private var lastSyncedDayKey: String = StatsStore.todayKey
+    private var lastSyncedDayKey: String
     private var daySyncCancellable: AnyCancellable?
 
     // identity of the live session, mirrored to iCloud Drive so
     // other Macs can show what's running. sessionStartedAt shifts forward
-    // by the paused gap on resume, keeping derived remaining time truthful.
+    // by the paused gap on resume, so now - sessionStartedAt is always the
+    // time worked: the countdown here and on other Macs derives from it.
     private var activeSessionId = UUID()
     private var sessionStartedAt = Date()
     private var pausedAtLocally: Date?
 
-    init() {
-        let ud = UserDefaults.standard
+    /// Dependencies are injectable so tests drive an engine over isolated
+    /// stores; the app singleton uses the shared ones.
+    init(defaults: UserDefaults, scheduleStore: ScheduleStore, statsStore: StatsStore,
+         settings: AppSettings, notifications: SessionNotifying,
+         idleSeconds: @escaping () -> TimeInterval = UserInput.secondsSinceLast,
+         now: @escaping () -> Date = Date.init) {
+        self.defaults = defaults
+        self.scheduleStore = scheduleStore
+        self.statsStore = statsStore
+        self.settings = settings
+        self.notifications = notifications
+        self.idleSeconds = idleSeconds
+        self.now = now
+        lastSyncedDayKey = StatsStore.key(for: now())
+        let ud = defaults
 
         autoAdvance = ud.object(forKey: UserDefaultsKeys.autoAdvance) as? Bool ?? true
         idleDetectionEnabled = ud.object(forKey: UserDefaultsKeys.idleDetectionEnabled) as? Bool ?? true
@@ -128,7 +167,7 @@ final class SessionEngine: ObservableObject {
 
         // The active schedule (ScheduleStore bootstraps the legacy
         // Pomodoro migration on first launch).
-        let active = ScheduleStore.shared.active ?? Schedule.legacyPomodoro(
+        let active = scheduleStore.active ?? Schedule.legacyPomodoro(
             work: 25, shortBreak: 5, longBreakMinutes: 15, cadence: 4
         )
         let firstStep = active.steps.first ?? Step(
@@ -139,7 +178,7 @@ final class SessionEngine: ObservableObject {
         let firstDuration = firstStep.minutes * 60
         sessionStartDuration = firstDuration
         timeRemaining = firstDuration
-        completedPomodoros = StatsStore.shared.todaySessions
+        completedPomodoros = statsStore.todaySessions
 
         // Restart resilience: bring back the session the app quit with.
         restoreSnapshot()
@@ -158,13 +197,17 @@ final class SessionEngine: ObservableObject {
     }
 
     func start() {
+        // A finished schedule holds at zero until reset. Running it would
+        // complete the last step again and log a session nobody worked.
+        guard !isScheduleFinished else { return }
         pausedDueToIdle = false
+        isAsleep = false
         if let pausedAt = pausedAtLocally {
             // Resuming: shift the start time past the paused gap so derived
             // remaining time on other Macs stays truthful.
-            sessionStartedAt = sessionStartedAt.addingTimeInterval(Date().timeIntervalSince(pausedAt))
+            sessionStartedAt = sessionStartedAt.addingTimeInterval(now().timeIntervalSince(pausedAt))
         } else {
-            sessionStartedAt = Date()
+            sessionStartedAt = now()
             activeSessionId = UUID()
         }
         pausedAtLocally = nil
@@ -177,21 +220,29 @@ final class SessionEngine: ObservableObject {
     }
 
     func pause() {
-        isRunning = false
-        timerCancellable?.cancel()
-        timerCancellable = nil
-        stopIdleMonitor()
-        pausedAtLocally = Date()
+        endRun()
         pushMirror(paused: true)
     }
 
+    /// Stops the session without mirroring a pause: the step is over, and
+    /// other Macs only need to hear that it's gone.
+    private func endRun() {
+        stopTicking()
+        stopIdleMonitor()
+    }
+
     private func pauseForIdle() {
+        // Idle monitor stays running to detect when user returns
+        stopTicking()
+        pushMirror(paused: true)
+    }
+
+    private func stopTicking() {
+        if isRunning { syncToClock() }
         isRunning = false
         timerCancellable?.cancel()
         timerCancellable = nil
-        // Idle monitor stays running to detect when user returns
-        pausedAtLocally = Date()
-        pushMirror(paused: true)
+        pausedAtLocally = now()
     }
 
     private func startIdleMonitor() {
@@ -207,31 +258,68 @@ final class SessionEngine: ObservableObject {
         pausedDueToIdle = false
     }
 
-    private func checkIdle() {
-        let mouseIdle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .mouseMoved)
-        let keyIdle   = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown)
-        let idleSecs  = min(mouseIdle, keyIdle)
+    /// Fired by the idle monitor; internal so tests can call it directly.
+    /// Only focus pauses: stepping away is what a break is for.
+    func checkIdle() {
+        guard !isAsleep else { return }
+        let idleSecs = idleSeconds()
 
         if pausedDueToIdle {
             if idleSecs < 5.0 { start() } // user returned — auto-resume
-        } else if isRunning, idleSecs >= Double(idlePauseThreshold * 60) {
+        } else if isRunning, currentStep.kind == .work, idleSecs >= Double(idlePauseThreshold * 60) {
             pausedDueToIdle = true
             pauseForIdle()
         }
     }
 
+    // MARK: - Sleep
+
+    /// The Mac is about to sleep. Focus pauses, since nobody is working;
+    /// a break keeps running. With idle detection on, this is an idle
+    /// pause: focus resumes when the user is back.
+    func systemWillSleep() {
+        isAsleep = true
+        guard isRunning, currentStep.kind == .work else { return }
+        if idleDetectionEnabled {
+            pausedDueToIdle = true
+            pauseForIdle()
+        } else {
+            pause()
+        }
+    }
+
+    func systemDidWake() {
+        isAsleep = false
+        resyncIfDayChanged()
+        if isRunning, pendingDayReset {
+            // A break slept through into another day: the new day waits
+            // for the user instead of starting on wake.
+            endRun()
+            resetScheduleForNewDay()
+            return
+        }
+        tick()   // a break may have ended meanwhile
+    }
+
     func reset() {
-        pause()
+        endRun()
         clearMirror()
         restartSchedulePositions()
         isRunning = false
     }
 
     func skip() {
-        pause()
+        guard !isScheduleFinished else { return }
+        // In overtime the focus step is already complete: skipping moves
+        // on from it, it must not throw the session away.
+        if isOvertime {
+            done()
+            return
+        }
+        endRun()
         clearMirror()
         advance()
-        if autoAdvance { start() }
+        if autoAdvance, !isScheduleFinished { start() }
     }
 
     /// Restarts the schedule from its first step (hold state after a
@@ -248,16 +336,23 @@ final class SessionEngine: ObservableObject {
         }
     }
 
-    private func tick() {
+    /// Fired every second by the run timer; internal so tests can call it
+    /// directly. The clock is the source of truth: a late or missed tick
+    /// (busy app, App Nap, sleep) delays the display, never the countdown.
+    func tick() {
+        guard isRunning, !isAsleep else { return }
+        syncToClock()
+        if !isOvertime, timeRemaining == 0 { sessionComplete() }
+    }
+
+    /// Updates the readouts from the time worked so far.
+    private func syncToClock() {
+        let elapsed = max(0, Int(now().timeIntervalSince(sessionStartedAt)))
         if isOvertime {
-            overtimeSeconds += 1
-            return
+            overtimeSeconds = max(0, elapsed - sessionStartDuration)
+        } else {
+            timeRemaining = max(0, sessionStartDuration - elapsed)
         }
-        guard timeRemaining > 0 else {
-            sessionComplete()
-            return
-        }
-        timeRemaining -= 1
     }
 
     private func sessionComplete() {
@@ -275,16 +370,15 @@ final class SessionEngine: ObservableObject {
     /// the step ran past its planned end; `notify` is false on the
     /// overtime-done path (the cue already fired at the planned end).
     private func completeCurrentStep(overtimeMinutes: Int = 0, notify: Bool = true) {
-        pause()
+        endRun()
         clearMirror()
 
         let completedMinutes = Int(Double(sessionStartDuration) / 60.0)
         accumulatedMinutes += completedMinutes
 
-        let settings = AppSettings.shared
         if notify, settings.notificationsEnabled {
             settings.notificationSound.playAtSessionEnd()
-            NotificationManager.shared.notify(
+            notifications.notify(
                 stepCompleted: currentStep.kind,
                 stepLabel: currentStep.label,
                 taskLabel: taskLabel,
@@ -295,7 +389,7 @@ final class SessionEngine: ObservableObject {
 
         if currentStep.kind == .work {
             completedWorkSteps += 1
-            StatsStore.shared.recordSession(
+            statsStore.recordSession(
                 durationMinutes: completedMinutes,
                 taskLabel: taskLabel,
                 stepLabel: currentStep.label,
@@ -304,7 +398,7 @@ final class SessionEngine: ObservableObject {
             )
             // Read the post-increment count from the store instead of
             // `+= 1` on a possibly stale value.
-            completedPomodoros = StatsStore.shared.todaySessions
+            completedPomodoros = statsStore.todaySessions
             events.send(.workSessionRecorded)
         }
 
@@ -316,13 +410,12 @@ final class SessionEngine: ObservableObject {
 
     private func enterOvertime() {
         isOvertime = true
-        overtimeSeconds = 0
+        syncToClock()
         // Defensive: a fresh overtime never inherits a stale pending slot.
-        NotificationManager.shared.cancelOvertimeReminder()
-        let settings = AppSettings.shared
+        notifications.cancelOvertimeReminder()
         if settings.notificationsEnabled {
             settings.notificationSound.playAtSessionEnd()
-            NotificationManager.shared.notifyOvertimeEntered(taskLabel: taskLabel, sound: settings.notificationSound.unSound)
+            notifications.notifyOvertimeEntered(taskLabel: taskLabel, sound: settings.notificationSound.unSound)
         }
         pushMirror(paused: false)
     }
@@ -348,7 +441,7 @@ final class SessionEngine: ObservableObject {
     /// import merges data in. Setting the @Published property re-renders
     /// every view bound to the engine.
     func refreshFromStore() {
-        completedPomodoros = StatsStore.shared.todaySessions
+        completedPomodoros = statsStore.todaySessions
     }
 
     /// re-syncs the "today" counters when the calendar day has
@@ -356,10 +449,10 @@ final class SessionEngine: ObservableObject {
     /// unchanged. Called from the 60-second poll and from
     /// AppDelegate.applicationDidBecomeActive (fast recovery after sleep).
     func resyncIfDayChanged() {
-        let today = StatsStore.todayKey
+        let today = StatsStore.key(for: now())
         guard today != lastSyncedDayKey else { return }
         lastSyncedDayKey = today
-        completedPomodoros = StatsStore.shared.todaySessions
+        completedPomodoros = statsStore.todaySessions
 
         // Day rollover = a fresh schedule run. The store is day-keyed
         // (the count above already resets); the schedule's RUN state was
@@ -383,6 +476,7 @@ final class SessionEngine: ObservableObject {
     /// its first step (label rule applied, same entry path as switching
     /// schedules). Paused/running state is intentionally lost.
     private func resetScheduleForNewDay() {
+        stopIdleMonitor()   // an idle-paused session must not come back as a new one
         clearMirror()
         applyFreshFirstStep()
     }
@@ -418,7 +512,7 @@ final class SessionEngine: ObservableObject {
     var goalDone: Int {
         currentSchedule.goalUnit == .sessions
             ? completedPomodoros
-            : StatsStore.shared.todayFocusMinutes
+            : statsStore.todayFocusMinutes
     }
 
     var formattedTime: String {
@@ -490,11 +584,37 @@ final class SessionEngine: ObservableObject {
         }
     }
 
+    /// Brings the live step in line with an edited schedule. A paused
+    /// countdown survives every edit that leaves its own step's timing
+    /// alone (goal, name, labels, the other steps).
+    private func followScheduleEdit(from old: Schedule) {
+        if old.id == currentSchedule.id,
+           let before = old.step(id: currentStep.id),
+           let after = currentSchedule.step(id: currentStep.id) {
+            if before.minutes == after.minutes, before.kind == after.kind {
+                currentStep.label = after.label
+            } else if isScheduleFinished {
+                restartSchedulePositions()
+            } else {
+                applyStep(after, at: currentStepIndex)
+            }
+            return
+        }
+        if isScheduleFinished {
+            restartSchedulePositions()
+            return
+        }
+        // Another schedule, or the current step is gone (e.g. the break
+        // was removed while the index was at 1): clamp to what's left.
+        let index = min(currentStepIndex, max(currentSchedule.steps.count - 1, 0))
+        applyStep(currentSchedule.steps[index], at: index)
+    }
+
     private func applyStep(_ step: Step, at index: Int) {
         // Any newly applied step ends the previous state — if an overtime
         // was running (done/next/skip/schedule switch/day rollover), its
         // snoozed reminder is stale now.
-        NotificationManager.shared.cancelOvertimeReminder()
+        notifications.cancelOvertimeReminder()
         currentStepIndex = index
         currentStep = step
         pausedAtLocally = nil
@@ -515,10 +635,9 @@ final class SessionEngine: ObservableObject {
         timeRemaining = 0
         clearMirror()
         // A snoozed overtime reminder has nothing to act on anymore.
-        NotificationManager.shared.cancelOvertimeReminder()
-        let settings = AppSettings.shared
+        notifications.cancelOvertimeReminder()
         if settings.notificationsEnabled {
-            NotificationManager.shared.notify(scheduleCompleted: currentSchedule.name)
+            notifications.notify(scheduleCompleted: currentSchedule.name)
         }
     }
 
@@ -528,12 +647,13 @@ final class SessionEngine: ObservableObject {
     /// running (reset first). Applies the schedule's first step immediately.
     func switchSchedule(to id: UUID) {
         guard !isRunning else { return }
-        guard let schedule = ScheduleStore.shared.schedule(id: id) else { return }
+        guard let schedule = scheduleStore.schedule(id: id) else { return }
+        stopIdleMonitor()   // same as a new day: nothing left to resume
         currentSchedule = schedule
         // Mark the new schedule active — the didSet above saves schedule
         // DATA only; without this the stored active id stays stale and the
         // selection is lost on relaunch (bootstrap restores the old id).
-        ScheduleStore.shared.setActive(id: id)
+        scheduleStore.setActive(id: id)
         isScheduleFinished = false
         pendingDayReset = false
         currentStepIndex = 0
@@ -562,6 +682,17 @@ final class SessionEngine: ObservableObject {
     }
 
     // MARK: - Live-session mirror (via events)
+
+    /// Repeats the current state for listeners that subscribed after init
+    /// had already restored a session. A session restored paused needs
+    /// nothing: its mirror was written when it paused.
+    func announceRestoredSession() {
+        if isRunning {
+            pushMirror(paused: false)
+        } else if pausedAtLocally == nil {
+            events.send(.mirrorChanged(nil))   // clears what a crash left behind
+        }
+    }
 
     private func pushMirror(paused: Bool) {
         persistSnapshot()
@@ -592,6 +723,7 @@ final class SessionEngine: ObservableObject {
         let snapshot = SessionSnapshot(
             scheduleId: currentSchedule.id,
             stepIndex: currentStepIndex,
+            step: currentStep,
             completedWorkSteps: completedWorkSteps,
             accumulatedMinutes: accumulatedMinutes,
             isScheduleFinished: isScheduleFinished,
@@ -602,10 +734,10 @@ final class SessionEngine: ObservableObject {
             timeRemainingAtSave: timeRemaining,
             overtimeSeconds: isOvertime ? overtimeSeconds : nil,
             pausedAt: pausedAtLocally,
-            savedAt: Date()
+            savedAt: now()
         )
         if let data = try? JSONEncoder().encode(snapshot) {
-            UserDefaults.standard.set(data, forKey: Self.snapshotKey)
+            defaults.set(data, forKey: Self.snapshotKey)
         }
     }
 
@@ -620,7 +752,7 @@ final class SessionEngine: ObservableObject {
     }
 
     private func clearSnapshot() {
-        UserDefaults.standard.removeObject(forKey: Self.snapshotKey)
+        defaults.removeObject(forKey: Self.snapshotKey)
     }
 
     /// Quit = pause: parks a running session paused (snapshot + mirror)
@@ -641,23 +773,23 @@ final class SessionEngine: ObservableObject {
     ///   contract), finished, or referencing a schedule that is not the
     ///   active one drops to a fresh idle state.
     private func restoreSnapshot() {
-        guard let data = UserDefaults.standard.data(forKey: Self.snapshotKey),
+        guard let data = defaults.data(forKey: Self.snapshotKey),
               let snapshot = try? JSONDecoder().decode(SessionSnapshot.self, from: data),
-              !snapshot.isExpired,
+              !snapshot.isExpired(at: now()),
               !snapshot.isScheduleFinished,
-              let schedule = ScheduleStore.shared.schedule(id: snapshot.scheduleId),
-              schedule.id == ScheduleStore.shared.active?.id,
+              let schedule = scheduleStore.schedule(id: snapshot.scheduleId),
+              schedule.id == scheduleStore.active?.id,
               schedule.steps.indices.contains(snapshot.stepIndex) else {
             clearSnapshot()
             // A dropped state can carry a pending snoozed reminder (quit
             // mid-overtime) — nothing will act on it anymore.
-            NotificationManager.shared.cancelOvertimeReminder()
+            notifications.cancelOvertimeReminder()
             return
         }
 
         currentSchedule = schedule
         currentStepIndex = snapshot.stepIndex
-        currentStep = schedule.steps[snapshot.stepIndex]
+        currentStep = snapshot.step ?? schedule.steps[snapshot.stepIndex]
         completedWorkSteps = snapshot.completedWorkSteps
         accumulatedMinutes = snapshot.accumulatedMinutes
         taskLabel = snapshot.taskLabel
@@ -665,22 +797,27 @@ final class SessionEngine: ObservableObject {
         sessionStartedAt = snapshot.startedAt
         sessionStartDuration = snapshot.durationSeconds
 
-        if snapshot.pausedAt != nil {
+        overtimeSeconds = snapshot.overtimeSeconds ?? 0
+        isOvertime = snapshot.overtimeSeconds != nil
+
+        if let pausedAt = snapshot.pausedAt {
             // Parked by a clean quit (or idle-pause): restore paused with
             // the exact countdown the user saw, then honor the toggle.
-            pausedAtLocally = snapshot.pausedAt
+            // The start is rebuilt from that countdown: versions that
+            // counted ticks saved the two out of step.
             timeRemaining = snapshot.timeRemainingAtSave
-            overtimeSeconds = snapshot.overtimeSeconds ?? 0
-            isOvertime = overtimeSeconds > 0
+            pausedAtLocally = pausedAt
+            let worked = isOvertime ? sessionStartDuration + overtimeSeconds : sessionStartDuration - timeRemaining
+            sessionStartedAt = pausedAt.addingTimeInterval(-Double(worked))
             isRunning = false
             pushMirror(paused: true)
             if resumeOnRelaunch { start() }
         } else {
-            // Crash: the wall clock decides; resume what's still live.
-            pausedAtLocally = nil
-            timeRemaining = snapshot.wallClockRemaining
-            overtimeSeconds = snapshot.overtimeSeconds ?? 0
-            isOvertime = overtimeSeconds > 0
+            // Crash: the wall clock decides; resume what's still live. A
+            // pause of zero length makes start() continue this session
+            // instead of beginning a new one.
+            timeRemaining = snapshot.wallClockRemaining(at: now())
+            pausedAtLocally = now()
             isRunning = false
             start()
         }

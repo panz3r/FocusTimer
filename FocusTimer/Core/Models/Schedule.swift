@@ -23,6 +23,11 @@ struct Schedule: Codable, Identifiable, Equatable {
 
     var hasLongBreak: Bool { longBreak != nil }
 
+    /// The definition behind a served step, the long break included.
+    func step(id: UUID) -> Step? {
+        steps.first { $0.id == id } ?? (longBreak?.id == id ? longBreak : nil)
+    }
+
     /// Popover caption. Cycles count focus blocks: a work
     /// step shows the cycle it opens ("Cycle 4"); a break shows the
     /// cycle it closes ("Cycle 3" after focus 3) — a break never

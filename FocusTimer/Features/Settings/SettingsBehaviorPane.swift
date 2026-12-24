@@ -21,7 +21,7 @@ struct BehaviorPane: View {
                                   isOn: $engine.autoAdvance)
                 SettingsSwitchRow(symbol: "moon.zzz",
                                   title: "Pause when idle",
-                                  caption: "Auto-pause after a stretch without input",
+                                  caption: "Auto-pause focus after a stretch without input",
                                   isOn: $engine.idleDetectionEnabled)
                 if engine.idleDetectionEnabled {
                     SettingsRow(symbol: "timer",
