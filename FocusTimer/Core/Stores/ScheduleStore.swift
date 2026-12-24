@@ -60,6 +60,26 @@ final class ScheduleStore: ObservableObject {
         persist()
     }
 
+    // MARK: - Import
+
+    /// The schedules of a backup that aren't here yet. One already present
+    /// by id stays as it is now, and so does an identical one under another
+    /// id: every install seeds its own copies of the presets.
+    func newSchedules(in incoming: [Schedule]) -> [Schedule] {
+        incoming.filter { candidate in
+            !candidate.steps.isEmpty && !schedules.contains {
+                $0.id == candidate.id || $0.hasSameContent(as: candidate)
+            }
+        }
+    }
+
+    func mergeImport(_ incoming: [Schedule]) {
+        let fresh = newSchedules(in: incoming)
+        guard !fresh.isEmpty else { return }
+        schedules.append(contentsOf: fresh)
+        persist()
+    }
+
     // MARK: - Persistence & migration
 
     private func persist() {
