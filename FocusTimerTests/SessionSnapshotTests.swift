@@ -41,7 +41,7 @@ struct SessionSnapshotTests {
     }
 
     @Test func snapshotWithoutAStepStillDecodes() throws {
-        // Written by 3.0.0 and earlier, read on the first launch after updating.
+        // Written by 3.0.1 and earlier, read on the first launch after updating.
         let data = try JSONEncoder().encode(makeSnapshot())
         var json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
         json["step"] = nil

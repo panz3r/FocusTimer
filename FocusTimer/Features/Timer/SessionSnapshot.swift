@@ -21,7 +21,7 @@ struct SessionSnapshot: Codable, Equatable {
     let stepIndex: Int
     /// The step as served. The index alone can't identify a long break,
     /// which stands in for (or between) the schedule's own steps. nil in
-    /// snapshots written before 3.0.1.
+    /// snapshots written by 3.0.1 and earlier.
     let step: Step?
     let completedWorkSteps: Int
     let accumulatedMinutes: Int
