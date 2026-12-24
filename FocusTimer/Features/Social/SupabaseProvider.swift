@@ -153,13 +153,11 @@ actor SupabaseProvider: SocialProvider {
         }
         var req = URLRequest(url: url)
         req.httpMethod = "GET"
-        setBaseHeaders(&req)
-        let (data, resp) = try await session.data(for: req)
-        if (resp as? HTTPURLResponse)?.statusCode == 401 {
-            try await reAuth()
-            return try await get(path, query: query)
+        let data = try await sendAuthorized(req)
+        guard let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
+            throw SupabaseError.decodingError
         }
-        return (try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]) ?? []
+        return rows
     }
 
     private func upsert(_ path: String, body: [String: Any]) async throws {
@@ -168,13 +166,33 @@ actor SupabaseProvider: SocialProvider {
         }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
-        setBaseHeaders(&req)
         req.setValue("resolution=merge-duplicates,return=minimal", forHTTPHeaderField: "Prefer")
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        let (_, resp) = try await session.data(for: req)
-        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-        if code == 401 { try await reAuth(); try await upsert(path, body: body) }
-        else if code == 409 { throw SupabaseError.conflict }
+        _ = try await sendAuthorized(req)
+    }
+
+    /// Sends a signed-in request and returns the body of a successful answer.
+    /// A 401 gets one fresh sign-in and one retry: a server that still says no
+    /// is an error, not a reason to go round again.
+    private func sendAuthorized(_ request: URLRequest) async throws -> Data {
+        var (data, status) = try await send(request)
+        if status == 401 {
+            try await reAuth()
+            (data, status) = try await send(request)
+        }
+        switch status {
+        case 200..<300: return data
+        case 401:       throw SupabaseError.notAuthenticated
+        case 409:       throw SupabaseError.conflict
+        default:        throw SocialError.httpStatus(status)
+        }
+    }
+
+    private func send(_ request: URLRequest) async throws -> (Data, Int) {
+        var req = request
+        setBaseHeaders(&req)   // here, so a retry carries the new token
+        let (data, resp) = try await session.data(for: req)
+        return (data, (resp as? HTTPURLResponse)?.statusCode ?? 0)
     }
 
     private func authPost(_ path: String, body: [String: Any]) async throws -> [String: Any] {
