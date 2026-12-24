@@ -109,7 +109,11 @@ final class AutoUpdater: ObservableObject {
         let runningApp = Bundle.main.bundleURL                     // …/<dir>/FocusTimer.app
         let installDir = runningApp.deletingLastPathComponent()    // …/<dir>/
         let dst = installDir.appendingPathComponent("FocusTimer.app")
-        let fm  = FileManager.default
+
+        guard AppBundle.isIntact(src) else {
+            phase = .failed(String(localized: "The download is damaged or isn't FocusTimer — the current app was left untouched."))
+            return false
+        }
 
         // Last line of defense (2.2.0): verify the incoming bundle runs on
         // THIS macOS before removing the running app — the feed gate can
@@ -126,8 +130,7 @@ final class AutoUpdater: ObservableObject {
         }
 
         do {
-            if fm.fileExists(atPath: dst.path) { try fm.removeItem(at: dst) }
-            try fm.copyItem(at: src, to: dst)
+            try AppBundle.replace(dst, with: src)
             _ = run("/usr/bin/xattr", ["-cr", dst.path])
         } catch {
             phase = .failed(String(localized: "Could not replace app — try dragging manually"))

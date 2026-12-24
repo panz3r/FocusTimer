@@ -2402,6 +2402,16 @@
         }
       }
     },
+    "The download is damaged or isn't FocusTimer — the current app was left untouched.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "machine_translated",
+            "value": "Il download è danneggiato o non è FocusTimer — l'app attuale è rimasta intatta."
+          }
+        }
+      }
+    },
     "This backup doesn't contain any data that isn't already in your history.": {
       "extractionState": "manual",
       "localizations": {
