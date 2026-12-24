@@ -403,7 +403,7 @@ struct ActiveSession: Codable {
     let durationSeconds: Int
     var pausedAt: Date?           // set while the session is paused
     var overtime: Bool?           // the session runs past its planned end (2.1.0)
-    var deviceId: String?         // nil when written by 3.0.0 or earlier
+    var deviceId: String?         // nil when written by 2.4.1, 3.0.1 or earlier
 
     /// Seconds left, derived from the clock. Paused sessions freeze at the
     /// moment they were paused.
