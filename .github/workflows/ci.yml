@@ -32,6 +32,14 @@ jobs:
           sudo xcode-select -s "$LATEST_XCODE"
           xcodebuild -version
 
+      - name: Measure update download (temporary)
+        run: |
+          for opt in -O -Onone; do
+            echo "== $opt"
+            xcrun swiftc $opt -parse-as-library -swift-version 5 .github/measure-download.swift -o /tmp/measure
+            /tmp/measure
+          done
+
       - name: Run SwiftLint
         run: |
           # The xcode-27 image doesn't ship SwiftLint (the old parallel
