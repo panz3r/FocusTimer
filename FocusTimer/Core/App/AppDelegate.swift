@@ -288,6 +288,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         if popover.isShown { popover.performClose(nil) }
 
         let menu = NSMenu()
+        menu.autoenablesItems = false   // or AppKit overrides isEnabled below
 
         let toggleItem = NSMenuItem(
             title: String(localized: engine.isRunning ? "Pause" : "Start"),
@@ -295,10 +296,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
             keyEquivalent: ""
         )
         toggleItem.target = self
+        toggleItem.isEnabled = !engine.isScheduleFinished   // Reset re-arms it
         menu.addItem(toggleItem)
 
         let skipItem = NSMenuItem(title: String(localized: "Skip"), action: #selector(menuSkip), keyEquivalent: "")
         skipItem.target = self
+        skipItem.isEnabled = !engine.isScheduleFinished
         menu.addItem(skipItem)
 
         let resetItem = NSMenuItem(title: String(localized: "Reset"), action: #selector(menuReset), keyEquivalent: "")
