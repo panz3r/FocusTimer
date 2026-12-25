@@ -31,25 +31,11 @@ final class AutoUpdater: ObservableObject {
         try? FileManager.default.removeItem(at: tmp)
 
         do {
-            let (asyncBytes, response) = try await URLSession.shared.bytes(from: url)
-            guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-                phase = .failed("Download failed"); return
+            try await FileDownload.run(from: url, to: tmp) { [weak self] fraction in
+                Task { @MainActor in self?.showProgress(fraction) }
             }
-
-            let total = response.expectedContentLength
-            var received: Int64 = 0
-            var buffer = Data()
-            buffer.reserveCapacity(total > 0 ? Int(total) : 4_000_000)
-
-            for try await byte in asyncBytes {
-                buffer.append(byte)
-                received += 1
-                if total > 0, received % 32_768 == 0 {
-                    phase = .downloading(Double(received) / Double(total))
-                }
-            }
-
-            try buffer.write(to: tmp)
+        } catch is FileDownload.BadResponse {
+            phase = .failed("Download failed"); return
         } catch {
             phase = .failed(String(localized: "Download failed: \(error.localizedDescription)"))
             return
@@ -57,6 +43,13 @@ final class AutoUpdater: ObservableObject {
 
         phase = .installing
         await install(download: tmp)
+    }
+
+    /// Reports arrive one hop late and in no guaranteed order, so the bar
+    /// only moves forward, and only while still downloading.
+    private func showProgress(_ fraction: Double) {
+        guard case .downloading(let shown) = phase, fraction > shown else { return }
+        phase = .downloading(fraction)
     }
 
     // MARK: - Install

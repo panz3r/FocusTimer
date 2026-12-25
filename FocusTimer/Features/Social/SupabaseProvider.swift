@@ -10,14 +10,18 @@ import Foundation
 /// can find this user.
 actor SupabaseProvider: SocialProvider {
     private let config: SocialConfig
+    private let session: URLSession
+    private let defaults: UserDefaults
 
     private var token: String?
     private var uid: String?
 
-    init(config: SocialConfig) {
+    init(config: SocialConfig, session: URLSession = .shared, defaults: UserDefaults = .standard) {
         self.config = config
-        token = UserDefaults.standard.string(forKey: UserDefaultsKeys.supabaseToken)
-        uid = UserDefaults.standard.string(forKey: UserDefaultsKeys.supabaseUserId)
+        self.session = session
+        self.defaults = defaults
+        token = defaults.string(forKey: UserDefaultsKeys.supabaseToken)
+        uid = defaults.string(forKey: UserDefaultsKeys.supabaseUserId)
     }
 
     nonisolated var isConfigured: Bool { config.baseURL != nil && config.anonKey != nil }
@@ -120,9 +124,9 @@ actor SupabaseProvider: SocialProvider {
     }
 
     private var deviceId: String {
-        if let id = UserDefaults.standard.string(forKey: UserDefaultsKeys.supabaseDeviceId) { return id }
+        if let id = defaults.string(forKey: UserDefaultsKeys.supabaseDeviceId) { return id }
         let id = UUID().uuidString
-        UserDefaults.standard.set(id, forKey: UserDefaultsKeys.supabaseDeviceId)
+        defaults.set(id, forKey: UserDefaultsKeys.supabaseDeviceId)
         return id
     }
 
@@ -133,8 +137,8 @@ actor SupabaseProvider: SocialProvider {
 
     private func store(token t: String, uid u: String) {
         token = t; uid = u
-        UserDefaults.standard.set(t, forKey: UserDefaultsKeys.supabaseToken)
-        UserDefaults.standard.set(u, forKey: UserDefaultsKeys.supabaseUserId)
+        defaults.set(t, forKey: UserDefaultsKeys.supabaseToken)
+        defaults.set(u, forKey: UserDefaultsKeys.supabaseUserId)
     }
 
     // MARK: - HTTP
@@ -149,13 +153,11 @@ actor SupabaseProvider: SocialProvider {
         }
         var req = URLRequest(url: url)
         req.httpMethod = "GET"
-        setBaseHeaders(&req)
-        let (data, resp) = try await URLSession.shared.data(for: req)
-        if (resp as? HTTPURLResponse)?.statusCode == 401 {
-            try await reAuth()
-            return try await get(path, query: query)
+        let data = try await sendAuthorized(req)
+        guard let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
+            throw SupabaseError.decodingError
         }
-        return (try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]) ?? []
+        return rows
     }
 
     private func upsert(_ path: String, body: [String: Any]) async throws {
@@ -164,13 +166,33 @@ actor SupabaseProvider: SocialProvider {
         }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
-        setBaseHeaders(&req)
         req.setValue("resolution=merge-duplicates,return=minimal", forHTTPHeaderField: "Prefer")
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        let (_, resp) = try await URLSession.shared.data(for: req)
-        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-        if code == 401 { try await reAuth(); try await upsert(path, body: body) }
-        else if code == 409 { throw SupabaseError.conflict }
+        _ = try await sendAuthorized(req)
+    }
+
+    /// Sends a signed-in request and returns the body of a successful answer.
+    /// A 401 gets one fresh sign-in and one retry: a server that still says no
+    /// is an error, not a reason to go round again.
+    private func sendAuthorized(_ request: URLRequest) async throws -> Data {
+        var (data, status) = try await send(request)
+        if status == 401 {
+            try await reAuth()
+            (data, status) = try await send(request)
+        }
+        switch status {
+        case 200..<300: return data
+        case 401:       throw SupabaseError.notAuthenticated
+        case 409:       throw SupabaseError.conflict
+        default:        throw SocialError.httpStatus(status)
+        }
+    }
+
+    private func send(_ request: URLRequest) async throws -> (Data, Int) {
+        var req = request
+        setBaseHeaders(&req)   // here, so a retry carries the new token
+        let (data, resp) = try await session.data(for: req)
+        return (data, (resp as? HTTPURLResponse)?.statusCode ?? 0)
     }
 
     private func authPost(_ path: String, body: [String: Any]) async throws -> [String: Any] {
@@ -182,7 +204,7 @@ actor SupabaseProvider: SocialProvider {
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue(anon, forHTTPHeaderField: "apikey")
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        let (data, _) = try await URLSession.shared.data(for: req)
+        let (data, _) = try await session.data(for: req)
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw SupabaseError.decodingError
         }
