@@ -54,6 +54,19 @@ jobs:
             CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO \
             -resultBundlePath ci-results.xcresult
 
+      - name: Confirm the new tests fail on the old provider (temporary)
+        run: |
+          FILE=FocusTimer/Features/Social/SupabaseProvider.swift
+          git fetch -q --depth=1 origin 738203719556a0a0a7abee44f375776c3b6a516c
+          git show 738203719556a0a0a7abee44f375776c3b6a516c:$FILE > $FILE
+          if xcodebuild -project FocusTimer.xcodeproj -scheme FocusTimer \
+              -configuration Debug test -only-testing:FocusTimerTests/SupabaseProviderTests \
+              CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO > old.log 2>&1; then
+            echo "::error::The provider tests passed on the old code"; exit 1
+          fi
+          grep -E '✘|✔|Test run|error:' old.log || tail -50 old.log
+          git checkout -q -- $FILE
+
       - name: Upload test results on failure
         if: failure()
         uses: actions/upload-artifact@v7.0.2
