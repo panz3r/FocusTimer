@@ -78,7 +78,7 @@
 - **Unbounded session log** — full history is kept (no entry cap)
 
 ### Export & backup
-- **JSON backup** — round-trippable restore with an idempotent merge (importing the same backup twice changes nothing)
+- **JSON backup** — stats, session log, schedules and milestones; round-trippable restore with an idempotent merge (importing the same backup twice changes nothing)
 - **CSV export** — one row per session (with schedule) for spreadsheets
 - **Markdown summary** — weekly table (sessions, focus time, streak, top labels) for your notes app
 - **Weekly auto-backup** — optional Sunday-evening JSON (+ Markdown) snapshot to a folder of your choice

@@ -15,9 +15,12 @@ struct SessionExportTests {
         return store
     }
 
+    /// Never the shared store, which holds the developer's own schedules.
+    private let schedules = ScheduleStore(defaults: TestSandbox().makeDefaults())
+
     @Test func jsonEnvelopeRoundTrip() throws {
         let store = makeStore()
-        let data = try SessionExport.makeJSONData(store: store)
+        let data = try SessionExport.makeJSONData(store: store, schedules: schedules)
 
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
@@ -67,8 +70,8 @@ struct SessionExportTests {
         from.mergeImport(dailyStats: ["1999-01-01": .init(sessions: 5, focusMinutes: 100)], sessionLog: [])
 
         let target = makeStore()   // 2 sessions today (stronger than `from`'s today)
-        let payload = SessionExport.makeBackupPayload(store: from)
-        let diff = SessionExport.diff(for: payload, store: target)
+        let payload = SessionExport.makeBackupPayload(store: from, schedules: schedules)
+        let diff = SessionExport.diff(for: payload, store: target, schedules: schedules)
 
         #expect(diff.newSessions == 1)   // `from`'s session UUID is new to target
         #expect(diff.changedDays == 1)   // 1999-01-01 is new; today is weaker -> skipped
