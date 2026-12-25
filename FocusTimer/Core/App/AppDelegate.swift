@@ -138,6 +138,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
             }
     }
 
+    private func observeSleep() {
+        let center = NSWorkspace.shared.notificationCenter
+        center.addObserver(self, selector: #selector(systemWillSleep(_:)),
+                           name: NSWorkspace.willSleepNotification, object: nil)
+        center.addObserver(self, selector: #selector(systemDidWake(_:)),
+                           name: NSWorkspace.didWakeNotification, object: nil)
+    }
+
+    @objc private func systemWillSleep(_ notification: Notification) {
+        engine.systemWillSleep()
+    }
+
+    @objc private func systemDidWake(_ notification: Notification) {
+        engine.systemDidWake()
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         return false
     }
@@ -172,6 +188,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         if settings.weeklyBackupEnabled { BackupScheduler.shared.start() }
         SyncCoordinator.shared.restartIfNeeded()
         wireEngineEvents()
+        engine.announceRestoredSession()
+        observeSleep()
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = statusItem.button {
@@ -277,6 +295,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         if popover.isShown { popover.performClose(nil) }
 
         let menu = NSMenu()
+        menu.autoenablesItems = false   // or AppKit overrides isEnabled below
 
         let toggleItem = NSMenuItem(
             title: String(localized: engine.isRunning ? "Pause" : "Start"),
@@ -284,10 +303,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
             keyEquivalent: ""
         )
         toggleItem.target = self
+        toggleItem.isEnabled = !engine.isScheduleFinished   // Reset re-arms it
         menu.addItem(toggleItem)
 
         let skipItem = NSMenuItem(title: String(localized: "Skip"), action: #selector(menuSkip), keyEquivalent: "")
         skipItem.target = self
+        skipItem.isEnabled = !engine.isScheduleFinished
         menu.addItem(skipItem)
 
         let resetItem = NSMenuItem(title: String(localized: "Reset"), action: #selector(menuReset), keyEquivalent: "")

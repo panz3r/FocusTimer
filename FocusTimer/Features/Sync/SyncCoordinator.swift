@@ -38,7 +38,6 @@ final class SyncCoordinator: ObservableObject {
     private var debounceWorkItem: DispatchWorkItem?
     private var lastPushedLogHash: Int?
     private var lastPushedStatsHash: Int?
-    private var lastPushedCurrentHash: Int?
 
     /// Stable per-machine identity, so clients can tell their own writes
     /// from other Macs' and clean up their own stale files after a crash.
@@ -254,12 +253,13 @@ final class SyncCoordinator: ObservableObject {
             startedAt: startedAt,
             durationSeconds: durationSeconds,
             pausedAt: paused ? Date() : nil,
-            overtime: overtime
+            overtime: overtime,
+            deviceId: deviceId
         ))
     }
 
     /// Mirrors a locally started/paused session to current-session.json, or
-    /// removes the file when the session ends (completed, skipped, reset).
+    /// removes our own file when the session ends (completed, skipped, reset).
     func pushCurrentSession(_ session: ActiveSession?) {
         guard isEnabled else { return }
         if folderOverride == nil {
@@ -275,24 +275,27 @@ final class SyncCoordinator: ObservableObject {
                 encoder.outputFormatting = [.sortedKeys]
                 let data = try encoder.encode(SyncEnvelope(schemaVersion: 1, payload: session))
                 try data.write(to: currentSessionURL, options: .atomic)
-                lastPushedCurrentHash = data.hashValue
             } else {
-                try? FileManager.default.removeItem(at: currentSessionURL)
-                lastPushedCurrentHash = nil
+                clearOwnSessionIfAny()
             }
         } catch {
             state = .error(String(localized: "Couldn't sync current session: \(error.localizedDescription)"))
         }
     }
 
-    /// Removes our own stale current-session file after a crash (a file
-    /// written by another Mac is left alone — it expires on its own).
-    func clearOwnSessionIfAny() {
+    /// Removes the current-session file if this Mac wrote it. All Macs
+    /// share the one file, so another Mac's session is left alone.
+    private func clearOwnSessionIfAny() {
         guard let data = readRemoteData(currentSessionURL),
               let session = decode(ActiveSession.self, from: data),
-              session.host == deviceName || session.host == deviceId else { return }
+              isOwn(session) else { return }
         try? FileManager.default.removeItem(at: currentSessionURL)
-        lastPushedCurrentHash = nil
+    }
+
+    /// The name alone can't tell two Macs called "MacBook Pro" apart, and
+    /// the id alone can't after a migration copied it to a new Mac.
+    private func isOwn(_ session: ActiveSession) -> Bool {
+        session.host == deviceName && (session.deviceId ?? deviceId) == deviceId
     }
 
     // MARK: - Read path
@@ -337,8 +340,7 @@ final class SyncCoordinator: ObservableObject {
         if let data = readRemoteData(currentSessionURL) {
             sawRemote = true
             if let session = decode(ActiveSession.self, from: data),
-               !session.isExpired,
-               session.host != deviceName, session.host != deviceId {
+               !session.isExpired, !isOwn(session) {
                 remoteActiveSession = session
             } else {
                 remoteActiveSession = nil
@@ -401,6 +403,7 @@ struct ActiveSession: Codable {
     let durationSeconds: Int
     var pausedAt: Date?           // set while the session is paused
     var overtime: Bool?           // the session runs past its planned end (2.1.0)
+    var deviceId: String?         // nil when written by 2.4.1, 3.0.1 or earlier
 
     /// Seconds left, derived from the clock. Paused sessions freeze at the
     /// moment they were paused.
@@ -410,13 +413,19 @@ struct ActiveSession: Codable {
         return max(0, durationSeconds - elapsed)
     }
 
-    /// A session nobody is running anymore: its time elapsed, or it has
-    /// been paused for over a day. Lets every client ignore stale files
-    /// (un-propagated deletions, crashed machines) without coordination.
+    /// How long past its planned end an overtime session stays believable.
+    /// Overtime has no end of its own, and nothing is written while it runs.
+    private static let overtimeLimit: TimeInterval = 4 * 3600
+
+    /// A session nobody is running anymore: its time elapsed, it has been
+    /// in overtime for hours, or paused for over a day. Lets every client
+    /// ignore stale files (un-propagated deletions, crashed machines)
+    /// without coordination.
     var isExpired: Bool {
         if let pausedAt {
             return Date().timeIntervalSince(pausedAt) > 86_400
         }
-        return Date().timeIntervalSince(startedAt) > Double(durationSeconds + 60)
+        let grace = overtime == true ? Self.overtimeLimit : 60
+        return Date().timeIntervalSince(startedAt) > Double(durationSeconds) + grace
     }
 }

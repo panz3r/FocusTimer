@@ -6,8 +6,10 @@ import Foundation
 @Suite("Stats Store Merge & Recording")
 struct StatsStoreMergeTests {
 
+    private let sandbox = TestSandbox()
+
     private func makeStore() -> (StatsStore, UserDefaults) {
-        let defaults = UserDefaults(suiteName: "test-stats-\(UUID().uuidString)")!
+        let defaults = sandbox.makeDefaults()
         return (StatsStore(defaults: defaults), defaults)
     }
 

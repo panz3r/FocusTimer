@@ -18,6 +18,7 @@ struct SessionSnapshotTests {
         SessionSnapshot(
             scheduleId: UUID(),
             stepIndex: 0,
+            step: Step(label: "Focus", minutes: 25, kind: .work),
             completedWorkSteps: 1,
             accumulatedMinutes: 25,
             isScheduleFinished: false,
@@ -39,6 +40,15 @@ struct SessionSnapshotTests {
         #expect(decoded == snapshot)
     }
 
+    @Test func snapshotWithoutAStepStillDecodes() throws {
+        // Written by 2.4.1 and earlier, read on the first launch after updating.
+        let data = try JSONEncoder().encode(makeSnapshot())
+        var json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        json["step"] = nil
+        let legacy = try JSONSerialization.data(withJSONObject: json)
+        #expect(try JSONDecoder().decode(SessionSnapshot.self, from: legacy).step == nil)
+    }
+
     @Test func pausedSnapshotFreezesRemaining() {
         // Paused 10 minutes into a 25-minute step: remaining is frozen at
         // the pause moment (the timer was cancelled), so it stays 15:00
@@ -50,8 +60,8 @@ struct SessionSnapshotTests {
             duration: 1500,
             now: now
         )
-        #expect(snapshot.wallClockRemaining == 900)
-        #expect(!snapshot.isExpired)              // well within 24 h
+        #expect(snapshot.wallClockRemaining() == 900)
+        #expect(!snapshot.isExpired())              // well within 24 h
     }
 
     @Test func pausedSnapshotExpiresAfter24h() {
@@ -61,7 +71,7 @@ struct SessionSnapshotTests {
             startedAgo: 600,
             now: now
         )
-        #expect(snapshot.isExpired)
+        #expect(snapshot.isExpired())
     }
 
     @Test func runningSnapshotDerivesFromWallClock() {
@@ -69,15 +79,15 @@ struct SessionSnapshotTests {
         // matching how every other Mac accounts the session.
         let now = Date()
         let snapshot = makeSnapshot(startedAgo: 600, duration: 1500, now: now)
-        #expect(snapshot.wallClockRemaining == 900)
-        #expect(!snapshot.isExpired)
+        #expect(snapshot.wallClockRemaining() == 900)
+        #expect(!snapshot.isExpired())
     }
 
     @Test func runningSnapshotExpiresWhenTimePassed() {
         let now = Date()
         let snapshot = makeSnapshot(startedAgo: 1600, duration: 1500, now: now)
-        #expect(snapshot.wallClockRemaining == 0)
-        #expect(snapshot.isExpired)               // can't claim unworked time
+        #expect(snapshot.wallClockRemaining() == 0)
+        #expect(snapshot.isExpired())               // can't claim unworked time
     }
 
     @Test func garbageDoesNotDecode() {

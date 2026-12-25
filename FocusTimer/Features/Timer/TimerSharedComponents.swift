@@ -408,11 +408,13 @@ struct TimerControlsRow: View {
                 .buttonStyle(.borderedProminent)
                 .tint(color)
                 .controlSize(controlSize)
+                .disabled(engine.isScheduleFinished)   // Reset re-arms it
                 .animation(.easeInOut(duration: 0.2), value: color)
 
                 Button("Skip") { engine.skip() }
                     .buttonStyle(.bordered)
                     .controlSize(controlSize)
+                    .disabled(engine.isScheduleFinished)
             }
         }
     }

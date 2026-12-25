@@ -8,13 +8,13 @@ import Foundation
 @MainActor
 struct SyncCoordinatorTests {
 
-    private func makeEnvironment() -> (SyncCoordinator, StatsStore, URL) {
-        let defaults = UserDefaults(suiteName: "test-sync-\(UUID().uuidString)")!
+    private let sandbox = TestSandbox()
+
+    private func makeEnvironment() throws -> (SyncCoordinator, StatsStore, URL) {
+        let defaults = sandbox.makeDefaults()
         defaults.set(true, forKey: "icloudSyncEnabled")   // explicit opt-in
         let store = StatsStore(defaults: defaults)
-        let folder = FileManager.default.temporaryDirectory
-            .appendingPathComponent("sync-tests-\(UUID().uuidString)", isDirectory: true)
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let folder = try sandbox.makeFolder()
         let coordinator = SyncCoordinator(folderOverride: folder, defaults: defaults, store: store)
         return (coordinator, store, folder)
     }
@@ -40,7 +40,7 @@ struct SyncCoordinatorTests {
     }
 
     @Test func convergenceSeedMergePushSuperset() throws {
-        let (coordinator, store, folder) = makeEnvironment()
+        let (coordinator, store, folder) = try makeEnvironment()
         try seedRemote(
             folder,
             entries: [entry("01")],
@@ -75,7 +75,7 @@ struct SyncCoordinatorTests {
     }
 
     @Test func currentSessionLifecycle() throws {
-        let (coordinator, _, folder) = makeEnvironment()
+        let (coordinator, _, folder) = try makeEnvironment()
         coordinator.start()
         defer { coordinator.stop() }
 
@@ -99,7 +99,7 @@ struct SyncCoordinatorTests {
     }
 
     @Test func expiredAndPausedSessions() throws {
-        let (coordinator, _, folder) = makeEnvironment()
+        let (coordinator, _, folder) = try makeEnvironment()
         coordinator.start()
         defer { coordinator.stop() }
 
@@ -130,8 +130,42 @@ struct SyncCoordinatorTests {
         #expect(coordinator.remoteActiveSession?.remainingSeconds == 900)
     }
 
+    @Test func overtimeStaysVisibleForHours() {
+        func session(startedAgo: TimeInterval, overtime: Bool) -> ActiveSession {
+            ActiveSession(id: UUID(), host: "other-mac", type: "Work", label: "long",
+                          startedAt: Date(timeIntervalSinceNow: -startedAgo), durationSeconds: 1500,
+                          pausedAt: nil, overtime: overtime)
+        }
+        #expect(!session(startedAgo: 1500 + 3600, overtime: true).isExpired)
+        #expect(session(startedAgo: 1500 + 5 * 3600, overtime: true).isExpired)
+        #expect(session(startedAgo: 1500 + 3600, overtime: false).isExpired)
+    }
+
+    /// Two Macs with the same name (same machine, really) over one folder.
+    @Test func endingASessionLeavesAnotherMacsAlone() throws {
+        let folder = try sandbox.makeFolder()
+        func makeMac() -> SyncCoordinator {
+            let defaults = sandbox.makeDefaults()
+            defaults.set(true, forKey: "icloudSyncEnabled")
+            return SyncCoordinator(folderOverride: folder, defaults: defaults, store: StatsStore(defaults: defaults))
+        }
+        let (busy, idle) = (makeMac(), makeMac())
+        idle.start()
+        defer { idle.stop() }
+
+        busy.pushCurrentSession(id: UUID(), type: "Work", label: "busy",
+                                startedAt: Date(), durationSeconds: 1500, paused: false)
+        idle.updateSessionMirror(nil)
+        idle.syncNow()
+        #expect(idle.remoteActiveSession?.label == "busy")
+
+        busy.updateSessionMirror(nil)
+        idle.syncNow()
+        #expect(idle.remoteActiveSession == nil)
+    }
+
     @Test func ownSessionIsNotSurfaced() throws {
-        let (coordinator, _, folder) = makeEnvironment()
+        let (coordinator, _, folder) = try makeEnvironment()
         coordinator.start()
         defer { coordinator.stop() }
 

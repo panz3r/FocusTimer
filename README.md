@@ -50,7 +50,8 @@
 - **Long-break cadence** — an automatic long break replaces the next break after every N work steps
 - **Repeat modes** — run always, a fixed number of cycles, or against a total-minutes budget (the final step is trimmed to fit)
 - **Auto-advance** — transitions automatically between steps
-- **Idle detection** — auto-pauses when you step away, auto-resumes when you return
+- **Idle detection** — auto-pauses focus when you step away, auto-resumes when you return; breaks keep running
+- **Sleep aware** — focus pauses when the Mac sleeps (and resumes on return when idle detection is on); breaks keep counting
 
 ### Task management
 - **Task label** — name what you're working on; shows next to the timer in the menu bar
@@ -71,7 +72,7 @@
 - **Unbounded session log** — full history is kept (no entry cap)
 
 ### Export & backup
-- **JSON backup** — round-trippable restore with an idempotent merge (importing the same backup twice changes nothing)
+- **JSON backup** — stats, session log, schedules and milestones; round-trippable restore with an idempotent merge (importing the same backup twice changes nothing)
 - **CSV export** — one row per session (with schedule) for spreadsheets
 - **Markdown summary** — weekly table (sessions, focus time, streak, top labels) for your notes app
 - **Weekly auto-backup** — optional Sunday-evening JSON (+ Markdown) snapshot to a folder of your choice

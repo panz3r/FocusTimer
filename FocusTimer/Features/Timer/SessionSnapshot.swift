@@ -19,6 +19,10 @@ import Foundation
 struct SessionSnapshot: Codable, Equatable {
     let scheduleId: UUID
     let stepIndex: Int
+    /// The step as served. The index alone can't identify a long break,
+    /// which stands in for (or between) the schedule's own steps. nil in
+    /// snapshots written by 2.4.1 and earlier.
+    let step: Step?
     let completedWorkSteps: Int
     let accumulatedMinutes: Int
     let isScheduleFinished: Bool
@@ -40,15 +44,15 @@ struct SessionSnapshot: Codable, Equatable {
     /// Remaining seconds by wall clock — how the crash path (and every
     /// other Mac, via the mirror) accounts a running session. Paused
     /// sessions are frozen at their pause moment.
-    var wallClockRemaining: Int {
-        let reference = pausedAt ?? Date()
+    func wallClockRemaining(at now: Date = Date()) -> Int {
+        let reference = pausedAt ?? now
         return max(0, durationSeconds - Int(reference.timeIntervalSince(startedAt)))
     }
 
-    var isExpired: Bool {
+    func isExpired(at now: Date = Date()) -> Bool {
         if let pausedAt {
-            return Date().timeIntervalSince(pausedAt) > 24 * 3600
+            return now.timeIntervalSince(pausedAt) > 24 * 3600
         }
-        return wallClockRemaining <= 0
+        return wallClockRemaining(at: now) <= 0
     }
 }

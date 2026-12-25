@@ -180,8 +180,18 @@ final class StatsStore: ObservableObject {
     private static let milestones = [10, 50, 100, 500, 1000]
     private static let milestoneKey = UserDefaultsKeys.milestonesReached
 
+    /// Milestones already celebrated, for backup export.
+    var reachedMilestones: [Int] {
+        (defaults.array(forKey: Self.milestoneKey) as? [Int] ?? []).sorted()
+    }
+
+    /// Import: milestones celebrated on another Mac don't fire again here.
+    func mergeMilestones(_ incoming: [Int]) {
+        defaults.set(Set(reachedMilestones).union(incoming).sorted(), forKey: Self.milestoneKey)
+    }
+
     private func checkMilestone(totalSessions: Int) {
-        var reached = Set(defaults.array(forKey: Self.milestoneKey) as? [Int] ?? [])
+        var reached = Set(reachedMilestones)
         let unfired = Self.milestones.filter { totalSessions >= $0 && !reached.contains($0) }
         guard let highest = unfired.max() else { return }
         unfired.forEach { reached.insert($0) }
@@ -270,7 +280,7 @@ final class StatsStore: ObservableObject {
         Self.key(for: date)
     }
 
-    private static func key(for date: Date) -> String {
+    static func key(for date: Date) -> String {
         DateFormatter.yyyyMMdd.string(from: date)
     }
 
